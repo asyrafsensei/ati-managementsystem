@@ -354,14 +354,4 @@ f.onsubmit=async e=>{
  for(const x of rs){const r=await sb.from('murid').insert({waris_id:w.id,nama:x.n,kelas:x.k});if(r.error)alert('Gagal menambah '+x.n)}
  $('exl2').innerHTML='';await loadAdmin();
 };
-})();<label>Umur</label>
-<select id="umurMurid">
-  <option value="">Pilih umur</option>
-  <option>5 tahun</option><option>6 tahun</option>
-  <option>7 tahun</option><option>8 tahun</option>
-  <option>9 tahun</option><option>10 tahun</option>
-  <option>11 tahun</option><option>12 tahun</option>
-</select>
-
-<label>Sekolah / Taska (jika bersekolah)</label>
-<input type="text" id="sekolahMurid" placeholder="Contoh: SRA Ar-Ridhwaniah"></script></body></html>
+})();</script></body></html>
