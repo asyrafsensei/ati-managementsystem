@@ -331,4 +331,27 @@ warisLogin=async function(){
  }
  return wl();
 };
+})();/* + Anak pada Daftar murid (admin) */
+(function(){
+const f=$('fm'),box=document.createElement('div');
+box.innerHTML='<div id="exl2"></div><button type="button" class="btn s" id="exb2">+ Anak</button>';
+f.querySelector('button').parentNode.insertBefore(box,f.querySelector('button'));
+$('exb2').onclick=()=>{
+ if($('exl2').children.length>=5)return;
+ const d=document.createElement('div');
+ d.className='exr';d.style.cssText='border:1px dashed #ddd;border-radius:10px;padding:8px;margin-top:8px';
+ d.innerHTML='<label>Nama murid (anak seterusnya)</label><input class="exn"><label>Kelas</label><select class="exk">'+$('ck').innerHTML+'</select><button type="button" class="btn s g" style="margin-top:6px">Buang</button>';
+ d.querySelector('button').onclick=()=>d.remove();$('exl2').appendChild(d)};
+const old=f.onsubmit;
+f.onsubmit=async e=>{
+ e.preventDefault();
+ const tel=norm($('gt').value),nm=$('cn').value.trim(),
+ rs=[...document.querySelectorAll('#exl2 .exr')].map(r=>({n:r.querySelector('.exn').value.trim(),k:r.querySelector('.exk').value})).filter(x=>x.n);
+ await old(e);
+ if(!rs.length)return;
+ const w=D.waris.find(x=>x.telefon===tel);
+ if(!w||!D.murid.some(m=>m.waris_id===w.id&&m.nama===nm))return;
+ for(const x of rs){const r=await sb.from('murid').insert({waris_id:w.id,nama:x.n,kelas:x.k});if(r.error)alert('Gagal menambah '+x.n)}
+ $('exl2').innerHTML='';await loadAdmin();
+};
 })();</script></body></html>
