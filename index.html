@@ -273,15 +273,16 @@ function rBay(id){$(id).innerHTML=D.bayaran.slice().reverse().map(b=>`<tr><td>${
 function rKem(id){$(id).innerHTML=D.kemajuan.slice().reverse().map(k=>`<tr><td>${esc(N(k.murid_id))}</td><td>${per(k)}</td><td>${esc(k.membaca)} / ${esc(k.menulis)} / ${esc(k.mengira)}</td><td><button class="btn s" onclick="kad(${k.id})">Kad</button></td></tr>`).join('')||'<tr><td colspan=4>Tiada rekod</td></tr>'}
 function renderAll(){
  const W=i=>D.waris.find(w=>w.id===i)||{};
- $('tm').innerHTML=D.murid.map(m=>`<tr><td>${esc(m.nama)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
- $('wm').innerHTML=D.murid.map(m=>`<tr><td>${esc(m.nama)}</td><td>${esc(kl(m.kelas))}</td><td>${m.disahkan===false?'Menunggu pengesahan':'Sah'}</td></tr>`).join('');
+ $('tm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
+ $('wm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${esc(kl(m.kelas))}</td><td>${m.disahkan===false?'Menunggu pengesahan':'Sah'}</td></tr>`).join('');
  const o=opt(D.murid.map(m=>[m.id,m.nama]));$('km').innerHTML=o;$('bm').innerHTML=o;
  const ns=D.bayaran.map(b=>parseInt(b.no_resit,10)).filter(n=>!isNaN(n));$('bn').value=String(Math.max(302,...ns)+1).padStart(4,'0');$('ti').innerHTML=(D.info||[]).slice().reverse().map(i=>`<tr><td>${esc(i.tajuk)}</td><td>${i.aktif?'Aktif':'Disembunyi'}</td><td><button class="btn s" onclick="togInfo(${i.id},${!i.aktif})">${i.aktif?'Sembunyi':'Tunjuk'}</button> <button class="btn g s" onclick="padamInfo(${i.id})">Padam</button></td></tr>`).join('')||'<tr><td colspan=3>Tiada info</td></tr>';if($('nv').hidden){peringatan();renderPem()}else renderDash();rBay('tb');rBay('wb');rKem('tk');rKem('wk')}
 
 $('fm').onsubmit=async e=>{e.preventDefault();
+ const ex=await medanExtra('g');if(ex===false)return;
  const tel=norm($('gt').value);let w=D.waris.find(x=>x.telefon===tel);
  if(!w){const r=await sb.from('waris').insert({nama:$('gn').value.trim(),telefon:tel,alamat:$('ga').value.trim(),kawasan:document.querySelector('input[name=gk]:checked').value}).select().single();if(r.error){alert(r.error.message);return}w=r.data}
- const r=await sb.from('murid').insert({waris_id:w.id,nama:$('cn').value.trim(),kelas:$('ck').value});
+ const r=await sb.from('murid').insert({waris_id:w.id,nama:$('cn').value.trim(),kelas:$('ck').value,...ex});
  if(r.error){alert(r.error.message);return}
  e.target.reset();await loadAdmin();alert('Murid disimpan. Klik "Set PIN" untuk waris.')};
 async function setPin(wid){const p=prompt('PIN baharu (6 digit):');if(!p)return;
@@ -311,47 +312,110 @@ function kad(id){const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
  show(`<h3>AKADEMI TUNAS IMPIAN</h3><p style="text-align:center;margin:0 0 12px"><b>KAD KEMAJUAN MURID</b></p><h3 style="text-align:left">${esc(N(k.murid_id))}</h3><p>${per(k)}</p>${bar('Membaca',k.membaca)}${bar('Menulis',k.menulis)}${bar('Mengira',k.mengira)}<b>Catatan guru</b><p>${esc(k.catatan||'Tiada catatan.')}</p><p style="text-align:center;color:#b8860b"><b>Asas Kukuh, Masa Depan Gemilang!</b></p>`)}
 
 loadInfo();loadKal();sb.auth.getSession().then(({data})=>{if(data.session)enterAdmin()});
-/* + Anak pada pendaftaran */
+/* ===== Umur, sekolah/taska, gambar anak + butang + Anak ===== */
+const UMUR_OPT='<option value="">Pilih umur</option>'+[5,6,7,8,9,10,11,12].map(u=>`<option value="${u}">${u} tahun</option>`).join('');
+function medan(p,id){const a=n=>id?`id="${p}${n}"`:`class="${p}${n}"`;
+ return `<label>Umur</label><select ${a('u')}>${UMUR_OPT}</select><label>Sekolah / Taska (jika bersekolah)</label><input ${a('s')} maxlength="100" autocomplete="off"><label>Gambar anak (pilihan)</label><input ${a('g')} type="file" accept="image/jpeg,image/png,image/webp">`}
+function exBaca(u,s,g){return{umur:u?parseInt(u,10):null,sekolah:(s||'').trim().slice(0,100)||null,gambar:g||null}}
+async function muatGambar(f){
+ if(!f)return null;
+ if(!/^image\/(jpeg|png|webp)$/i.test(f.type)){alert('Gambar mesti berformat JPG, PNG atau WebP.');return false}
+ if(f.size>10*1024*1024){alert('Gambar terlalu besar. Maksimum 10 MB.');return false}
+ const b=await Promise.race([kecil(f),new Promise(r=>setTimeout(()=>r(null),20000))]);
+ if(!b){alert('Gambar tidak dapat diproses. Cuba gambar lain.');return false}
+ const nama=crypto.randomUUID()+'.jpg';
+ const u=await sb.storage.from('murid').upload(nama,b,{contentType:'image/jpeg',upsert:false});
+ if(u.error){alert('Gambar gagal dimuat naik: '+u.error.message);return false}
+ return nama}
+async function medanExtra(p){
+ const g=await muatGambar($(p+'g').files[0]);if(g===false)return false;
+ return exBaca($(p+'u').value,$(p+'s').value,g)}
+function mInfo(m){
+ const g=m.gambar?`<img src="${esc(sb.storage.from('murid').getPublicUrl(m.gambar).data.publicUrl)}" alt="" loading="lazy" style="width:38px;height:38px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">`:'';
+ const t=[m.umur?m.umur+' tahun':'',m.sekolah||''].filter(Boolean).join(' · ');
+ return g+'<span style="display:inline-block;vertical-align:middle">'+esc(m.nama)+(t?`<div style="font-size:11px;color:#777">${esc(t)}</div>`:'')+'</span>'}
+async function muatExtra(){
+ if(!WC.tel)return;
+ const{data}=await sb.rpc('waris_murid_extra',{p_telefon:WC.tel,p_pin:WC.pin});
+ if(!Array.isArray(data))return;
+ data.forEach(x=>{const m=D.murid.find(y=>y.id===x.id);if(m){m.umur=x.umur;m.sekolah=x.sekolah;m.gambar=x.gambar}});
+ renderAll()}
+let PEND=[],PENDX=[];
+function barisAnak(sel){return[...document.querySelectorAll(sel+' .exr')]}
+function barisHTML(opsyen){return '<label>Nama murid (anak seterusnya)</label><input class="exn" maxlength="100"><label>Kelas</label><select class="exk">'+opsyen+'</select>'+medan('ex',false)+'<button type="button" class="btn s g" style="margin-top:6px">Buang</button>'}
+function tambahBaris(listId,opsyen){
+ const l=$(listId);if(l.children.length>=5)return;
+ const d=document.createElement('div');d.className='exr';d.style.cssText='border:1px dashed #ddd;border-radius:10px;padding:8px;margin-top:8px';
+ d.innerHTML=barisHTML(opsyen);d.querySelector('button').onclick=()=>d.remove();l.appendChild(d)}
+async function bacaBaris(sel){
+ const out=[];
+ for(const r of barisAnak(sel)){const n=r.querySelector('.exn').value.trim();if(!n)continue;
+  const g=await muatGambar(r.querySelector('.exg').files[0]);if(g===false)return false;
+  out.push({n,k:r.querySelector('.exk').value,...exBaca(r.querySelector('.exu').value,r.querySelector('.exs').value,g)})}
+ return out}
+
+/* medan tambahan: pendaftaran waris, borang guru, tambah anak */
+$('rk').insertAdjacentHTML('afterend',medan('r',true));
+$('ck').insertAdjacentHTML('afterend',medan('g',true));
+$('ak').insertAdjacentHTML('afterend',medan('a',true));
+
+/* + Anak pada pendaftaran waris */
 (function(){
 const fr=$('fr'),b=fr.querySelector('button'),box=document.createElement('div');
 box.innerHTML='<div id="exl"></div><button type="button" class="btn s" id="exb">+ Anak</button>';
 b?b.parentNode.insertBefore(box,b):fr.appendChild(box);
-$('exb').onclick=()=>{
- if($('exl').children.length>=5)return;
- const d=document.createElement('div');
- d.className='exr';d.style.cssText='border:1px dashed #ddd;border-radius:10px;padding:8px;margin-top:8px';
- d.innerHTML='<label>Nama murid (anak seterusnya)</label><input class="exn"><label>Kelas</label><select class="exk">'+$('ak').innerHTML+'</select><button type="button" class="btn s g" style="margin-top:6px">Buang</button>';
- d.querySelector('button').onclick=()=>d.remove();$('exl').appendChild(d)};
+$('exb').onclick=()=>tambahBaris('exl',$('ak').innerHTML);
+const dw0=daftarWaris;
+daftarWaris=async function(){
+ PEND=[];PENDX=[];
+ const ex=await medanExtra('r');if(ex===false)return;
+ const rs=await bacaBaris('#exl');if(rs===false)return;
+ PENDX=rs;PEND=[{nama:$('rm').value.trim(),...ex}].concat(rs.map(x=>({nama:x.n,umur:x.umur,sekolah:x.sekolah,gambar:x.gambar})));PEND.t=Date.now();
+ try{await dw0()}finally{PEND=[];PENDX=[]}};
+const ta0=tambahAnak;
+tambahAnak=async function(){
+ PEND=[];
+ const ex=await medanExtra('a');if(ex===false)return;
+ PEND=[{nama:$('an').value.trim(),...ex}];PEND.t=Date.now();
+ try{await ta0()}finally{PEND=[];if($('an').value===''){$('au').value='';$('as').value='';$('ag').value=''}}};
 const wl=warisLogin;
 warisLogin=async function(){
  if(!$('fr').hidden){
-  const rs=[...document.querySelectorAll('#exl .exr')].map(r=>({n:r.querySelector('.exn').value.trim(),k:r.querySelector('.exk').value})).filter(x=>x.n);
   $('exl').innerHTML='';
-  for(const x of rs){const{data,error}=await sb.rpc('waris_tambah_anak',{p_telefon:norm($('tel').value),p_pin:$('pin').value,p_murid:x.n,p_kelas:x.k});if(error||data!=='ok')alert('Gagal menambah '+x.n)}
+  for(const x of PENDX){const{data,error}=await sb.rpc('waris_tambah_anak',{p_telefon:norm($('tel').value),p_pin:$('pin').value,p_murid:x.n,p_kelas:x.k});if(error||data!=='ok')alert('Gagal menambah '+x.n)}
  }
- return wl();
-};
-})();/* + Anak pada Daftar murid (admin) */
+ await wl();
+ if($('app').hidden)return;
+ if(PEND.length&&Date.now()-PEND.t<180000){
+  const used=new Set();let gagal=false;
+  for(const p of PEND){
+   if(!p.umur&&!p.sekolah&&!p.gambar)continue;
+   const nm=p.nama.toLowerCase(),m=D.murid.find(x=>!used.has(x.id)&&String(x.nama).trim().toLowerCase()===nm);
+   if(!m){gagal=true;continue}
+   used.add(m.id);
+   const{data,error}=await sb.rpc('waris_set_murid',{p_telefon:WC.tel,p_pin:WC.pin,p_murid_id:m.id,p_umur:p.umur,p_sekolah:p.sekolah,p_gambar:p.gambar});
+   if(error||data!=='ok')gagal=true}
+  if(gagal)alert('Akaun berjaya, tetapi umur, sekolah atau gambar bagi sebahagian anak gagal disimpan. Sila maklumkan admin.');
+  PEND=[]}
+ await muatExtra()};
+})();
+
+/* + Anak pada Daftar murid (admin) */
 (function(){
 const f=$('fm'),box=document.createElement('div');
 box.innerHTML='<div id="exl2"></div><button type="button" class="btn s" id="exb2">+ Anak</button>';
 f.querySelector('button').parentNode.insertBefore(box,f.querySelector('button'));
-$('exb2').onclick=()=>{
- if($('exl2').children.length>=5)return;
- const d=document.createElement('div');
- d.className='exr';d.style.cssText='border:1px dashed #ddd;border-radius:10px;padding:8px;margin-top:8px';
- d.innerHTML='<label>Nama murid (anak seterusnya)</label><input class="exn"><label>Kelas</label><select class="exk">'+$('ck').innerHTML+'</select><button type="button" class="btn s g" style="margin-top:6px">Buang</button>';
- d.querySelector('button').onclick=()=>d.remove();$('exl2').appendChild(d)};
+$('exb2').onclick=()=>tambahBaris('exl2',$('ck').innerHTML);
 const old=f.onsubmit;
 f.onsubmit=async e=>{
  e.preventDefault();
- const tel=norm($('gt').value),nm=$('cn').value.trim(),
- rs=[...document.querySelectorAll('#exl2 .exr')].map(r=>({n:r.querySelector('.exn').value.trim(),k:r.querySelector('.exk').value})).filter(x=>x.n);
+ const tel=norm($('gt').value),nm=$('cn').value.trim();
+ const rs=await bacaBaris('#exl2');if(rs===false)return;
  await old(e);
  if(!rs.length)return;
  const w=D.waris.find(x=>x.telefon===tel);
  if(!w||!D.murid.some(m=>m.waris_id===w.id&&m.nama===nm))return;
- for(const x of rs){const r=await sb.from('murid').insert({waris_id:w.id,nama:x.n,kelas:x.k});if(r.error)alert('Gagal menambah '+x.n)}
- $('exl2').innerHTML='';await loadAdmin();
-};
-})();</script></body></html>
+ for(const x of rs){const r=await sb.from('murid').insert({waris_id:w.id,nama:x.n,kelas:x.k,umur:x.umur,sekolah:x.sekolah,gambar:x.gambar});if(r.error)alert('Gagal menambah '+x.n)}
+ $('exl2').innerHTML='';await loadAdmin()};
+})();
+</script></body></html>
