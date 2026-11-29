@@ -311,4 +311,24 @@ function kad(id){const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
  show(`<h3>AKADEMI TUNAS IMPIAN</h3><p style="text-align:center;margin:0 0 12px"><b>KAD KEMAJUAN MURID</b></p><h3 style="text-align:left">${esc(N(k.murid_id))}</h3><p>${per(k)}</p>${bar('Membaca',k.membaca)}${bar('Menulis',k.menulis)}${bar('Mengira',k.mengira)}<b>Catatan guru</b><p>${esc(k.catatan||'Tiada catatan.')}</p><p style="text-align:center;color:#b8860b"><b>Asas Kukuh, Masa Depan Gemilang!</b></p>`)}
 
 loadInfo();loadKal();sb.auth.getSession().then(({data})=>{if(data.session)enterAdmin()});
-</script></body></html>
+/* + Anak pada pendaftaran */
+(function(){
+const fr=$('fr'),b=fr.querySelector('button'),box=document.createElement('div');
+box.innerHTML='<div id="exl"></div><button type="button" class="btn s" id="exb">+ Anak</button>';
+b?b.parentNode.insertBefore(box,b):fr.appendChild(box);
+$('exb').onclick=()=>{
+ if($('exl').children.length>=5)return;
+ const d=document.createElement('div');
+ d.className='exr';d.style.cssText='border:1px dashed #ddd;border-radius:10px;padding:8px;margin-top:8px';
+ d.innerHTML='<label>Nama murid (anak seterusnya)</label><input class="exn"><label>Kelas</label><select class="exk">'+$('ak').innerHTML+'</select><button type="button" class="btn s g" style="margin-top:6px">Buang</button>';
+ d.querySelector('button').onclick=()=>d.remove();$('exl').appendChild(d)};
+const wl=warisLogin;
+warisLogin=async function(){
+ if(!$('fr').hidden){
+  const rs=[...document.querySelectorAll('#exl .exr')].map(r=>({n:r.querySelector('.exn').value.trim(),k:r.querySelector('.exk').value})).filter(x=>x.n);
+  $('exl').innerHTML='';
+  for(const x of rs){const{data,error}=await sb.rpc('waris_tambah_anak',{p_telefon:norm($('tel').value),p_pin:$('pin').value,p_murid:x.n,p_kelas:x.k});if(error||data!=='ok')alert('Gagal menambah '+x.n)}
+ }
+ return wl();
+};
+})();</script></body></html>
