@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ms"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATI Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
 <style>
 :root{--n:#142d65;--g:#d4a43a;--bg:#f7f3fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,sans-serif;color:#24345a}
@@ -28,6 +29,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radiu
 .rn{text-align:right;padding:10px 14px 0;color:#142d65}.rn b{color:#c0152a;font-size:18px}
 .rr{margin:8px 14px;padding:9px 12px;border-radius:20px;background:#fff;border:1px solid #e8d39b;display:flex;gap:10px}.rr span{min-width:105px;color:#142d65;font-weight:700}.rr b{color:#142d65}
 .rx{display:flex;gap:10px;margin:12px 14px}.rx div{flex:1;border:1px dashed #142d65;border-radius:10px;padding:8px;min-height:70px;font-size:11px;color:#142d65;text-align:center}
+.sig{display:block;font-family:'Mrs Saint Delafield','Segoe Script','Brush Script MT',cursive;font-size:44px;line-height:1;color:#142d65;margin-top:4px}
 .rf{background:#142d65;color:#fff;padding:10px 14px;font-size:11px}
 .doc:has(.rc){border:0;padding:0;background:none}
 .kw{display:flex;gap:10px}.kw label{flex:1;position:relative;margin:0;border:1px solid #ddd;border-radius:10px;padding:11px 6px;text-align:center;font-weight:600}.kw input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}.kw label:has(input:checked){background:var(--n);color:#fff;border-color:var(--n)}
@@ -309,7 +311,7 @@ function resit(id){const b=D.bayaran.find(x=>x.id===id);if(!b)return;
  const d=new Date(b.created_at),tk=d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
  const j=Number(b.jumlah),am=j%1?j.toFixed(2):j;
  const row=(l,v)=>`<div class="rr"><span>${l}</span><b>${v}</b></div>`;
- show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(N(b.murid_id)).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature</div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>`)}
+ show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(N(b.murid_id)).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature<span class="sig">Haniff</span></div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>`)}
 function kad(id){const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
  const bar=(n,v)=>`<div style="margin:12px 0"><div class="r" style="border:0;padding:0 0 4px"><b>${n}</b><b>${esc(v)}</b></div><div class="bar"><i style="width:${(parseInt(String(v).slice(2))||0)/6*100}%"></i></div></div>`;
  show(`<h3>AKADEMI TUNAS IMPIAN</h3><p style="text-align:center;margin:0 0 12px"><b>KAD KEMAJUAN MURID</b></p><h3 style="text-align:left">${esc(N(k.murid_id))}</h3><p>${per(k)}</p>${bar('Membaca',k.membaca)}${bar('Menulis',k.menulis)}${bar('Mengira',k.mengira)}<b>Catatan guru</b><p>${esc(k.catatan||'Tiada catatan.')}</p><p style="text-align:center;color:#b8860b"><b>Asas Kukuh, Masa Depan Gemilang!</b></p>`)}
