@@ -425,7 +425,7 @@ f.onsubmit=async e=>{
  $('exl2').innerHTML='';await loadAdmin()};
 })();
 /* ===== Ubah maklumat murid (admin) + senarai murid mengikut kelas ===== */
-$('s-m').insertAdjacentHTML('afterbegin',`<div class="card" id="ubCard" hidden><h2>Ubah maklumat murid</h2><form id="ub_form"><label>Nama murid</label><input id="ub_n" required maxlength="100"><label>Kelas</label><select id="ub_k"></select><label>Sesi kedua (jika daftar lebih sesi)</label><select id="ub_d"></select><label>Umur</label><select id="ub_u"></select><label>Sekolah / Taska (jika bersekolah)</label><input id="ub_s" maxlength="100" autocomplete="off"><label>Gambar anak</label><div id="ub_g"></div><label>Tukar gambar (pilihan)</label><input id="ub_f" type="file" accept="image/jpeg,image/png,image/webp"><label style="font-weight:400"><input type="checkbox" id="ub_b" style="width:auto;margin-right:6px">Buang gambar sedia ada</label><button class="btn">Simpan perubahan</button> <button type="button" class="btn g" id="ub_x">Batal</button></form></div>`);
+$('s-m').insertAdjacentHTML('afterbegin',`<div class="card" id="ubCard" hidden><h2>Ubah maklumat murid &amp; waris</h2><form id="ub_form"><label>Nama murid</label><input id="ub_n" required maxlength="100"><label>Kelas</label><select id="ub_k"></select><label>Sesi kedua (jika daftar lebih sesi)</label><select id="ub_d"></select><label>Umur</label><select id="ub_u"></select><label>Sekolah / Taska (jika bersekolah)</label><input id="ub_s" maxlength="100" autocomplete="off"><label>Gambar anak</label><div id="ub_g"></div><label>Tukar gambar (pilihan)</label><input id="ub_f" type="file" accept="image/jpeg,image/png,image/webp"><label style="font-weight:400"><input type="checkbox" id="ub_b" style="width:auto;margin-right:6px">Buang gambar sedia ada</label><h2 style="margin-top:18px">Maklumat waris</h2><p style="font-size:12px;color:#777;margin:0 0 4px">Perubahan ini terpakai untuk semua anak waris ini.</p><label>Nama waris</label><input id="ub_wn" required maxlength="100"><label>No. telefon waris</label><input id="ub_wt" type="tel" required><label>Alamat</label><textarea id="ub_wa" rows="2"></textarea><label>Kawasan kediaman</label><div class="kw"><label><input type="radio" name="ub_wk" value="Dalam PR1MA">Dalam PR1MA</label><label><input type="radio" name="ub_wk" value="Luar PR1MA">Luar PR1MA</label></div><button class="btn">Simpan perubahan</button> <button type="button" class="btn g" id="ub_x">Batal</button></form></div>`);
 $('s-c').insertAdjacentHTML('beforeend','<div class="card"><h2>Senarai murid mengikut kelas</h2><div id="senKelas"></div></div>');
 let UBID=null;
 function ubahMurid(id){
@@ -438,6 +438,7 @@ function ubahMurid(id){
  $('ub_s').value=m.sekolah||'';
  $('ub_f').value='';$('ub_b').checked=false;
  $('ub_g').innerHTML=m.gambar?`<img src="${esc(sb.storage.from('murid').getPublicUrl(m.gambar).data.publicUrl)}" alt="" style="width:80px;height:80px;border-radius:12px;object-fit:cover">`:'<span style="font-size:12px;color:#777">Tiada gambar</span>';
+ const wr=D.waris.find(x=>x.id===m.waris_id)||{};$('ub_wn').value=wr.nama||'';$('ub_wt').value=wr.telefon||'';$('ub_wa').value=wr.alamat||'';document.querySelectorAll('input[name=ub_wk]').forEach(x=>x.checked=x.value===wr.kawasan);
  $('ubCard').hidden=false;$('ubCard').scrollIntoView({behavior:'smooth'})}
 $('ub_x').onclick=()=>{$('ubCard').hidden=true;UBID=null};
 $('ub_form').onsubmit=async e=>{e.preventDefault();
@@ -445,8 +446,16 @@ $('ub_form').onsubmit=async e=>{e.preventDefault();
  const nama=$('ub_n').value.trim();if(!nama){alert('Isi nama murid');return}
  const k=$('ub_k').value,k2=$('ub_d').value||null;
  if(k2&&k2===k){alert('Sesi kedua mesti berbeza daripada kelas pertama.');return}
+ const wn=$('ub_wn').value.trim(),wa=$('ub_wa').value.trim(),wk=(document.querySelector('input[name=ub_wk]:checked')||{}).value||null;let wt=norm($('ub_wt').value);
+ if(wt.startsWith('60')&&wt.length>=11)wt='0'+wt.slice(2);
+ if(!wn){alert('Isi nama waris');return}
+ if(wt.length<9||wt.length>12){alert('No. telefon waris tidak sah');return}
+ const dup=D.waris.find(x=>x.telefon===wt&&x.id!==m.waris_id);
+ if(dup){alert('No. telefon ini sudah didaftarkan untuk waris lain ('+dup.nama+').');return}
  let gambar=m.gambar||null;const f=$('ub_f').files[0];
  if(f){const g=await muatGambar(f);if(g===false)return;gambar=g}else if($('ub_b').checked)gambar=null;
+ const wo=D.waris.find(x=>x.id===m.waris_id);
+ if(wo&&(wn!==wo.nama||wt!==wo.telefon||wa!==(wo.alamat||'')||(wk&&wk!==wo.kawasan))){const up={nama:wn,telefon:wt,alamat:wa};if(wk)up.kawasan=wk;const rw=await sb.from('waris').update(up).eq('id',m.waris_id);if(rw.error){alert('Gagal kemas kini waris: '+rw.error.message);return}}
  const r=await sb.from('murid').update({nama,kelas:k,kelas2:k2,umur:$('ub_u').value?parseInt($('ub_u').value,10):null,sekolah:$('ub_s').value.trim().slice(0,100)||null,gambar}).eq('id',UBID);
  if(r.error){alert(r.error.message);return}
  $('ubCard').hidden=true;UBID=null;await loadAdmin();alert('Maklumat murid dikemas kini')};
