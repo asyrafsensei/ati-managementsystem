@@ -147,7 +147,7 @@ function peringatan(){
  const n=new Date(),a=[],bln=n.getMonth()+1,thn=n.getFullYear();
  D.kemajuan.filter(k=>(n-new Date(k.created_at))<30*864e5).forEach(k=>a.push(`📄 Kad kemajuan <b>${esc(N(k.murid_id))}</b> (${per(k)}) sudah siap. <button class="btn s" onclick="kad(${k.id})">Lihat kad</button>`));
  if((D.waris[0]||{}).tukar)a.unshift('🔐 PIN anda ditetapkan oleh admin. Sila tukar PIN di bahagian <b>Tukar PIN</b> di bawah.');let y=0;
- if(n.getDate()>=25)D.murid.filter(m=>m.disahkan!==false).forEach(m=>{if(!D.bayaran.some(b=>b.murid_id===m.id&&b.jenis!=='Registration'&&b.bulan===bln&&b.tahun===thn)){y=1;a.push(`💳 Yuran bulan ${BL[bln-1]} untuk <b>${esc(m.nama)}</b> belum direkod. Sila bayar sebelum akhir bulan.`)}});
+ if(n.getDate()>=25)D.murid.filter(m=>m.disahkan!==false&&m.aktif!==false).forEach(m=>{if(!D.bayaran.some(b=>b.murid_id===m.id&&b.jenis!=='Registration'&&b.bulan===bln&&b.tahun===thn)){y=1;a.push(`💳 Yuran bulan ${BL[bln-1]} untuk <b>${esc(m.nama)}</b> belum direkod. Sila bayar sebelum akhir bulan.`)}});
  $('pt').innerHTML=a.length?'<div class="card" style="border:2px solid #d4a43a"><h2>Peringatan</h2>'+a.map(x=>`<p style="margin:8px 0;font-size:14px">${x}</p>`).join('')+(y?'<p style="font-size:12px;color:#777">Abaikan jika sudah membayar dan menunggu resit.</p>':'')+'</div>':''}
 let KAL=[],cy=new Date().getFullYear(),cm=new Date().getMonth(),kSel='';
 const JC={cuti:'#d7263d',batal:'#8b1e2d',tangguh:'#c27c0e',ganti:'#0e8a7d',gabung:'#8a5a2b',acara:'#1d4ed8'};
@@ -222,7 +222,7 @@ function waBuka(tel,msg,b){let n=tel.replace(/\D/g,'');if(n.startsWith('0'))n='6
 function waHantar(tel,b){waBuka(tel,$('wam').value,b)}
 function waBayar(id,b){const m=D.murid.find(x=>x.id===id),w=D.waris.find(x=>x.id===m.waris_id),n=new Date();waBuka(w.telefon,`Salam, peringatan mesra daripada Akademi Tunas Impian: Yuran bulan ${BLF[n.getMonth()]} ${n.getFullYear()} bagi ${m.nama} belum direkod. Sila buat bayaran sebelum akhir bulan. Jika sudah membayar, harap abaikan mesej ini. Terima kasih.`,b)}
 function barSVG(v,l){const mx=Math.max(1,...v),W=300,H=100,bw=32,g=(W-v.length*bw)/(v.length+1);
- return `<svg viewBox="0 0 ${W} ${H+22}" style="width:100%">${v.map((x,i)=>{const h=Math.round(x/mx*H*.8),X=g+i*(bw+g);return `<rect x="${X}" y="${H-h}" width="${bw}" height="${h}" rx="6" fill="${i===v.length-1?'#d4a43a':'#142d65'}"/><text x="${X+bw/2}" y="${H-h-4}" font-size="9" text-anchor="middle" fill="#24345a">${x?Math.round(x):''}</text><text x="${X+bw/2}" y="${H+14}" font-size="10" text-anchor="middle" fill="#777">${l[i]}</text>`}).join('')}</svg>`}
+ return `<svg viewBox="0 0 ${W} ${H+22}" style="width:100%">${v.map((x,i)=>{const h=Math.round(x/mx*H*.8),X=g+i*(bw+g);return `<rect x="${X}" y="${H-h}" width="${bw}" height="${h}" rx="6" fill="${PAL[i%PAL.length]}"/><text x="${X+bw/2}" y="${H-h-4}" font-size="9" text-anchor="middle" fill="#24345a">${x?Math.round(x):''}</text><text x="${X+bw/2}" y="${H+14}" font-size="10" text-anchor="middle" fill="#777">${l[i]}</text>`}).join('')}</svg>`}
 function renderDash(){
  const n=new Date(),bln=n.getMonth()+1,thn=n.getFullYear(),I=D.info||[];
  const aktif=D.murid.filter(m=>m.disahkan!==false&&m.aktif!==false),tunggu=D.murid.filter(m=>m.disahkan===false);
@@ -252,6 +252,9 @@ ${card('Belum bayar bulan ini',belum.slice(0,8).map(m=>`<div class="r"><span>${e
 ${card('Menunggu pengesahan',tunggu.slice(0,8).map(m=>`<div class="r"><span>${esc(m.nama)}<br><small style="color:#777">${esc(kl(m.kelas))} &middot; ${esc(W(m.waris_id).nama)}</small></span><button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button></div>`).join('')+more(tunggu,8)||'')}
 ${card('Kemajuan belum dikemas kini',belumK.slice(0,8).map(m=>`<div class="r"><span>${esc(m.nama)}</span><small style="color:#777">${esc(kl(m.kelas))}</small></div>`).join('')+more(belumK,8)||'')}
 ${card('Murid ikut kelas',ks.map(x=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${x.k}</b><span>${x.n}</span></div><div class="bar"><i style="width:${x.n/mk*100}%;background:${x.c}"></i></div></div>`).join(''))}
+${card('Status yuran bulan ini',donutSVG([{l:'Sudah bayar',v:aktif.length-belum.length,c:'#1f9d55'},{l:'Belum bayar',v:belum.length,c:'#f28c28'}],'murid'))}
+${card('Sesi mengikut kelas',donutSVG(ks.map(x=>({l:x.k,v:x.n,c:x.c})),'sesi'))}
+${card('Kutipan bulan ini mengikut jenis',donutSVG(JENIS.map(j=>({l:j[1],v:D.bayaran.filter(b=>b.jenis===j[0]&&b.bulan===bln&&b.tahun===thn&&b.status!=='menunggu').reduce((a,b)=>a+Number(b.jumlah),0),c:j[2]})),'kutipan',v=>'RM'+Math.round(v)))}
 ${card('Kutipan 6 bulan terakhir (RM)',barSVG(vals,lbs))}
 ${card('Pengumuman terkini',I.slice(-3).reverse().map(i=>`<div class="r"><span>${esc(i.tajuk)}</span><small style="color:#777">${i.aktif?'Aktif':'Disembunyi'}</small></div>`).join('')||'<p style="color:#777;font-size:13px">Tiada pengumuman.</p>')}`;
  document.querySelectorAll('#db .card').forEach(c=>{if(c.children.length<2)c.insertAdjacentHTML('beforeend','<p style="color:#777;font-size:13px;margin:0">Tiada.</p>')})}
@@ -277,8 +280,8 @@ function rBay(id){$(id).innerHTML=D.bayaran.slice().reverse().map(b=>`<tr><td>${
 function rKem(id){$(id).innerHTML=D.kemajuan.slice().reverse().map(k=>`<tr><td>${esc(N(k.murid_id))}</td><td>${per(k)}</td><td>${esc(k.membaca)} / ${esc(k.menulis)} / ${esc(k.mengira)}</td><td><button class="btn s" onclick="kad(${k.id})">Kad</button></td></tr>`).join('')||'<tr><td colspan=4>Tiada rekod</td></tr>'}
 function renderAll(){
  const W=i=>D.waris.find(w=>w.id===i)||{};
- $('tm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button> <button class="btn s" onclick="ubahMurid(${m.id})">Ubah</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
- $('wm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'Menunggu pengesahan':'Sah'}</td></tr>`).join('');
+ $('tm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':m.aktif===false?'<b style="color:#8893b0">Berhenti</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button> <button class="btn s" onclick="ubahMurid(${m.id})">Ubah</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
+ $('wm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'Menunggu pengesahan':m.aktif===false?'Berhenti':'Sah'}</td></tr>`).join('');
  const o=opt(D.murid.map(m=>[m.id,m.nama]));$('km').innerHTML=o;$('bm').innerHTML=o;
  const ns=D.bayaran.map(b=>parseInt(b.no_resit,10)).filter(n=>!isNaN(n));$('bn').value=String(Math.max(302,...ns)+1).padStart(4,'0');$('ti').innerHTML=(D.info||[]).slice().reverse().map(i=>`<tr><td>${esc(i.tajuk)}</td><td>${i.aktif?'Aktif':'Disembunyi'}</td><td><button class="btn s" onclick="togInfo(${i.id},${!i.aktif})">${i.aktif?'Sembunyi':'Tunjuk'}</button> <button class="btn g s" onclick="padamInfo(${i.id})">Padam</button></td></tr>`).join('')||'<tr><td colspan=3>Tiada info</td></tr>';if($('nv').hidden){peringatan();renderPem()}else renderDash();rBay('tb');rBay('wb');rKem('tk');rKem('wk');renderSenKelas()}
 
@@ -345,7 +348,7 @@ async function muatExtra(){
  if(!WC.tel)return;
  const{data}=await sb.rpc('waris_murid_extra',{p_telefon:WC.tel,p_pin:WC.pin});
  if(!Array.isArray(data))return;
- data.forEach(x=>{const m=D.murid.find(y=>y.id===x.id);if(m){m.umur=x.umur;m.sekolah=x.sekolah;m.gambar=x.gambar;m.kelas2=x.kelas2}});
+ data.forEach(x=>{const m=D.murid.find(y=>y.id===x.id);if(m){m.umur=x.umur;m.sekolah=x.sekolah;m.gambar=x.gambar;m.kelas2=x.kelas2;m.aktif=x.aktif}});
  renderAll()}
 let PEND=[],PENDX=[];
 function barisAnak(sel){return[...document.querySelectorAll(sel+' .exr')]}
@@ -471,4 +474,43 @@ function renderSenKelas(){
  if(lain.length)h+=blok('Lain-lain','#8893b0',lain,'');
  if(tunggu)h+=`<p style="font-size:12px;color:#777;margin:0">${tunggu} murid menunggu pengesahan tidak dipaparkan.</p>`;
  el.innerHTML=h}
+/* ===== Nama dikemas automatik (huruf besar kecil seragam) ===== */
+function namaKemas(s){
+ return String(s||'').replace(/\s+/g,' ').trim().split(' ').map((w,i)=>{
+  const l=w.toLowerCase();
+  if(i>0&&['bin','binti','bt','bte','b','b.','a/l','a/p'].includes(l))return l;
+  return l.replace(/(^|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())}).join(' ')}
+function kemasNama(){
+ ['rn','rm','gn','cn','an','ub_n','ub_wn'].forEach(id=>{const e=$(id);if(e&&e.value){const n=namaKemas(e.value);if(n!==e.value)e.value=n}});
+ document.querySelectorAll('.exn').forEach(e=>{if(e.value){const n=namaKemas(e.value);if(n!==e.value)e.value=n}})}
+document.addEventListener('focusout',kemasNama,true);
+document.addEventListener('submit',kemasNama,true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))kemasNama()},true);
+/* ===== Berhenti / padam murid, dan graf berwarna ===== */
+const PAL=['#142d65','#7b3fc4','#1f9d55','#f28c28','#d7263d','#d4a43a'];
+const JENIS=[['3M','Kelas 3M','#7b3fc4'],['Reading','Reading class','#1f9d55'],['Registration','Pendaftaran','#d4a43a']];
+function donutSVG(it,label,f){
+ f=f||(v=>v);const t=it.reduce((a,x)=>a+x.v,0);
+ if(!t)return '<p style="color:#777;font-size:13px;margin:0">Tiada data.</p>';
+ const R=42,C=2*Math.PI*R;let o=0;
+ const arcs=it.filter(x=>x.v>0).map(x=>{const L=x.v/t*C,e=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${L} ${C-L}" stroke-dashoffset="${-o}" transform="rotate(-90 60 60)"/>`;o+=L;return e}).join('');
+ return `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><svg viewBox="0 0 120 120" style="width:140px;height:140px;flex:none">${arcs}<text x="60" y="60" text-anchor="middle" font-size="17" font-weight="800" fill="#142d65">${esc(f(t))}</text><text x="60" y="75" text-anchor="middle" font-size="8" fill="#777">${esc(label)}</text></svg><div style="flex:1;min-width:130px">${it.map(x=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px"><i style="width:12px;height:12px;border-radius:4px;background:${x.c};display:inline-block"></i><span style="flex:1">${esc(x.l)}</span><b>${esc(f(x.v))}</b></div>`).join('')}</div></div>`}
+$('ub_x').insertAdjacentHTML('afterend','<div style="border-top:1px solid #eee;margin-top:16px;padding-top:12px"><p style="font-size:12px;color:#777;margin:0 0 8px">Jika murid berhenti, guna <b>Tandakan berhenti</b> supaya rekod bayaran dan resit kekal. <b>Padam kekal</b> hanya untuk murid tanpa sebarang rekod bayaran atau kemajuan.</p><button type="button" class="btn g" id="ub_stop">Tandakan berhenti</button> <button type="button" class="btn" id="ub_del" style="background:#b3261e">Padam kekal</button></div>');
+const ubahAsal=ubahMurid;
+ubahMurid=function(id){ubahAsal(id);const m=D.murid.find(x=>x.id===id);if(m)$('ub_stop').textContent=m.aktif===false?'Aktifkan semula':'Tandakan berhenti'};
+$('ub_stop').onclick=async()=>{
+ const m=D.murid.find(x=>x.id===UBID);if(!m)return;
+ const henti=m.aktif!==false;
+ if(!confirm(henti?'Tandakan '+m.nama+' sebagai berhenti? Murid tidak lagi dikira sebagai aktif dan tidak muncul dalam peringatan yuran. Rekod bayaran dan resit kekal.':'Aktifkan semula '+m.nama+'?'))return;
+ const r=await sb.from('murid').update({aktif:!henti}).eq('id',m.id);
+ if(r.error){alert(r.error.message);return}
+ $('ubCard').hidden=true;UBID=null;await loadAdmin()};
+$('ub_del').onclick=async()=>{
+ const m=D.murid.find(x=>x.id===UBID);if(!m)return;
+ if(D.bayaran.some(b=>b.murid_id===m.id)||D.kemajuan.some(k=>k.murid_id===m.id)){alert('Murid ini ada rekod bayaran atau kemajuan, jadi tidak boleh dipadam kekal supaya resit lama kekal lengkap. Gunakan "Tandakan berhenti".');return}
+ if(!confirm('Padam kekal '+m.nama+'? Tindakan ini tidak boleh dibatalkan.'))return;
+ const r=await sb.from('murid').delete().eq('id',m.id).select();
+ if(r.error){alert(r.error.message);return}
+ if(!r.data||!r.data.length){alert('Murid tidak dapat dipadam. Akaun admin mungkin belum dibenarkan memadam.');return}
+ $('ubCard').hidden=true;UBID=null;await loadAdmin();alert('Murid dipadam')};
 </script></body></html>
