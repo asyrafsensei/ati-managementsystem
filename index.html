@@ -275,10 +275,10 @@ function rBay(id){$(id).innerHTML=D.bayaran.slice().reverse().map(b=>`<tr><td>${
 function rKem(id){$(id).innerHTML=D.kemajuan.slice().reverse().map(k=>`<tr><td>${esc(N(k.murid_id))}</td><td>${per(k)}</td><td>${esc(k.membaca)} / ${esc(k.menulis)} / ${esc(k.mengira)}</td><td><button class="btn s" onclick="kad(${k.id})">Kad</button></td></tr>`).join('')||'<tr><td colspan=4>Tiada rekod</td></tr>'}
 function renderAll(){
  const W=i=>D.waris.find(w=>w.id===i)||{};
- $('tm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
+ $('tm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button> <button class="btn s" onclick="ubahMurid(${m.id})">Ubah</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
  $('wm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'Menunggu pengesahan':'Sah'}</td></tr>`).join('');
  const o=opt(D.murid.map(m=>[m.id,m.nama]));$('km').innerHTML=o;$('bm').innerHTML=o;
- const ns=D.bayaran.map(b=>parseInt(b.no_resit,10)).filter(n=>!isNaN(n));$('bn').value=String(Math.max(302,...ns)+1).padStart(4,'0');$('ti').innerHTML=(D.info||[]).slice().reverse().map(i=>`<tr><td>${esc(i.tajuk)}</td><td>${i.aktif?'Aktif':'Disembunyi'}</td><td><button class="btn s" onclick="togInfo(${i.id},${!i.aktif})">${i.aktif?'Sembunyi':'Tunjuk'}</button> <button class="btn g s" onclick="padamInfo(${i.id})">Padam</button></td></tr>`).join('')||'<tr><td colspan=3>Tiada info</td></tr>';if($('nv').hidden){peringatan();renderPem()}else renderDash();rBay('tb');rBay('wb');rKem('tk');rKem('wk')}
+ const ns=D.bayaran.map(b=>parseInt(b.no_resit,10)).filter(n=>!isNaN(n));$('bn').value=String(Math.max(302,...ns)+1).padStart(4,'0');$('ti').innerHTML=(D.info||[]).slice().reverse().map(i=>`<tr><td>${esc(i.tajuk)}</td><td>${i.aktif?'Aktif':'Disembunyi'}</td><td><button class="btn s" onclick="togInfo(${i.id},${!i.aktif})">${i.aktif?'Sembunyi':'Tunjuk'}</button> <button class="btn g s" onclick="padamInfo(${i.id})">Padam</button></td></tr>`).join('')||'<tr><td colspan=3>Tiada info</td></tr>';if($('nv').hidden){peringatan();renderPem()}else renderDash();rBay('tb');rBay('wb');rKem('tk');rKem('wk');renderSenKelas()}
 
 $('fm').onsubmit=async e=>{e.preventDefault();
  const ex=await medanExtra('g');if(ex===false)return;
@@ -424,4 +424,40 @@ f.onsubmit=async e=>{
  for(const x of rs){const r=await sb.from('murid').insert({waris_id:w.id,nama:x.n,kelas:x.k,umur:x.umur,sekolah:x.sekolah,gambar:x.gambar,kelas2:x.kelas2});if(r.error)alert('Gagal menambah '+x.n)}
  $('exl2').innerHTML='';await loadAdmin()};
 })();
+/* ===== Ubah maklumat murid (admin) + senarai murid mengikut kelas ===== */
+$('s-m').insertAdjacentHTML('afterbegin',`<div class="card" id="ubCard" hidden><h2>Ubah maklumat murid</h2><form id="ub_form"><label>Nama murid</label><input id="ub_n" required maxlength="100"><label>Kelas</label><select id="ub_k"></select><label>Sesi kedua (jika daftar lebih sesi)</label><select id="ub_d"></select><label>Umur</label><select id="ub_u"></select><label>Sekolah / Taska (jika bersekolah)</label><input id="ub_s" maxlength="100" autocomplete="off"><label>Gambar anak</label><div id="ub_g"></div><label>Tukar gambar (pilihan)</label><input id="ub_f" type="file" accept="image/jpeg,image/png,image/webp"><label style="font-weight:400"><input type="checkbox" id="ub_b" style="width:auto;margin-right:6px">Buang gambar sedia ada</label><button class="btn">Simpan perubahan</button> <button type="button" class="btn g" id="ub_x">Batal</button></form></div>`);
+$('s-c').insertAdjacentHTML('beforeend','<div class="card"><h2>Senarai murid mengikut kelas</h2><div id="senKelas"></div></div>');
+let UBID=null;
+function ubahMurid(id){
+ const m=D.murid.find(x=>x.id===id);if(!m)return;UBID=id;
+ $('ub_n').value=m.nama||'';
+ $('ub_k').innerHTML=kOpt(m.kelas);
+ $('ub_d').innerHTML='<option value="">Tiada (satu sesi sahaja)</option>'+kOpt(m.kelas2||'');
+ if(!m.kelas2)$('ub_d').value='';
+ $('ub_u').innerHTML=UMUR_OPT;$('ub_u').value=m.umur?String(m.umur):'';
+ $('ub_s').value=m.sekolah||'';
+ $('ub_f').value='';$('ub_b').checked=false;
+ $('ub_g').innerHTML=m.gambar?`<img src="${esc(sb.storage.from('murid').getPublicUrl(m.gambar).data.publicUrl)}" alt="" style="width:80px;height:80px;border-radius:12px;object-fit:cover">`:'<span style="font-size:12px;color:#777">Tiada gambar</span>';
+ $('ubCard').hidden=false;$('ubCard').scrollIntoView({behavior:'smooth'})}
+$('ub_x').onclick=()=>{$('ubCard').hidden=true;UBID=null};
+$('ub_form').onsubmit=async e=>{e.preventDefault();
+ const m=D.murid.find(x=>x.id===UBID);if(!m)return;
+ const nama=$('ub_n').value.trim();if(!nama){alert('Isi nama murid');return}
+ const k=$('ub_k').value,k2=$('ub_d').value||null;
+ if(k2&&k2===k){alert('Sesi kedua mesti berbeza daripada kelas pertama.');return}
+ let gambar=m.gambar||null;const f=$('ub_f').files[0];
+ if(f){const g=await muatGambar(f);if(g===false)return;gambar=g}else if($('ub_b').checked)gambar=null;
+ const r=await sb.from('murid').update({nama,kelas:k,kelas2:k2,umur:$('ub_u').value?parseInt($('ub_u').value,10):null,sekolah:$('ub_s').value.trim().slice(0,100)||null,gambar}).eq('id',UBID);
+ if(r.error){alert(r.error.message);return}
+ $('ubCard').hidden=true;UBID=null;await loadAdmin();alert('Maklumat murid dikemas kini')};
+function renderSenKelas(){
+ const el=$('senKelas');if(!el||!$('nw').hidden)return;
+ const aktif=D.murid.filter(m=>m.disahkan!==false&&m.aktif!==false),tunggu=D.murid.filter(m=>m.disahkan===false).length;
+ const urut=a=>a.slice().sort((x,y)=>String(x.nama).localeCompare(String(y.nama),'ms'));
+ const blok=(judul,warna,arr,k)=>`<details open style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700;color:#fff;background:${warna};border-radius:10px;padding:9px 12px">${esc(judul)} &middot; ${arr.length} murid</summary>${arr.length?`<ol style="margin:8px 0 0;padding-left:24px">${urut(arr).map(m=>{const lain=k&&(m.kelas===k?m.kelas2:m.kelas),t=[m.umur?m.umur+' tahun':'',m.sekolah||'',lain?'juga '+lain:''].filter(Boolean).join(' · ');return `<li style="margin:7px 0;font-size:14px">${esc(m.nama)}${t?`<div style="font-size:11px;color:#777">${esc(t)}</div>`:''}</li>`}).join('')}</ol>`:'<p style="font-size:13px;color:#777;margin:8px 0 0">Tiada murid.</p>'}</details>`;
+ let h=WK.map(w=>blok(kl(w.k),w.c,aktif.filter(m=>m.kelas===w.k||m.kelas2===w.k),w.k)).join('');
+ const lain=aktif.filter(m=>!WK.some(w=>w.k===m.kelas)&&!WK.some(w=>w.k===m.kelas2));
+ if(lain.length)h+=blok('Lain-lain','#8893b0',lain,'');
+ if(tunggu)h+=`<p style="font-size:12px;color:#777;margin:0">${tunggu} murid menunggu pengesahan tidak dipaparkan.</p>`;
+ el.innerHTML=h}
 </script></body></html>
