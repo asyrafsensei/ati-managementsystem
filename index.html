@@ -252,6 +252,7 @@ ${card('Belum bayar bulan ini',belum.slice(0,8).map(m=>`<div class="r"><span>${e
 ${card('Menunggu pengesahan',tunggu.slice(0,8).map(m=>`<div class="r"><span>${esc(m.nama)}<br><small style="color:#777">${esc(kl(m.kelas))} &middot; ${esc(W(m.waris_id).nama)}</small></span><button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button></div>`).join('')+more(tunggu,8)||'')}
 ${card('Kemajuan belum dikemas kini',belumK.slice(0,8).map(m=>`<div class="r"><span>${esc(m.nama)}</span><small style="color:#777">${esc(kl(m.kelas))}</small></div>`).join('')+more(belumK,8)||'')}
 ${card('Murid ikut kelas',ks.map(x=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${x.k}</b><span>${x.n}</span></div><div class="bar"><i style="width:${x.n/mk*100}%;background:${x.c}"></i></div></div>`).join(''))}
+${kehadiranDash()}
 ${card('Status yuran bulan ini',donutSVG([{l:'Sudah bayar',v:aktif.length-belum.length,c:'#1f9d55'},{l:'Belum bayar',v:belum.length,c:'#f28c28'}],'murid'))}
 ${card('Sesi mengikut kelas',donutSVG(ks.map(x=>({l:x.k,v:x.n,c:x.c})),'sesi'))}
 ${card('Kutipan bulan ini mengikut jenis',donutSVG(JENIS.map(j=>({l:j[1],v:D.bayaran.filter(b=>b.jenis===j[0]&&b.bulan===bln&&b.tahun===thn&&b.status!=='menunggu').reduce((a,b)=>a+Number(b.jumlah),0),c:j[2]})),'kutipan',v=>'RM'+Math.round(v)))}
@@ -557,7 +558,7 @@ $('hs').onclick=async()=>{
  if(!baru.length&&!buang.length){alert('Belum ada kehadiran ditanda.');return}
  if(baru.length){const r=await sb.from('kehadiran').upsert(baru,{onConflict:'murid_id,tarikh,kelas'});if(r.error){alert(r.error.message);return}}
  if(buang.length){const r=await sb.from('kehadiran').delete().eq('tarikh',ds).eq('kelas',k).in('murid_id',buang);if(r.error){alert(r.error.message);return}}
- await muatKH();muatHadir();alert('Kehadiran disimpan')};
+ await muatKH();muatHadir();renderDash();alert('Kehadiran disimpan')};
 
 /* paparan waris */
 $('nw').insertAdjacentHTML('beforeend','<button data-t="hw">Kehadiran</button>');
@@ -569,14 +570,18 @@ async function muatKehadiran(){
  KHW=Array.isArray(data)?data:[];renderKhW()}
 function renderKhW(){
  const el=$('khw');if(!el)return;
- const n=new Date(),ym0=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');
- const anak=D.murid.filter(m=>m.aktif!==false);
+ const ym0=ymdL(new Date()).slice(0,7),anak=D.murid.filter(m=>m.aktif!==false),w=s=>ST_H[s][1],kira=(a,s)=>a.filter(x=>x.status===s).length;
+ const tj=t=>`<div style="font-weight:700;color:#142d65;margin:16px 0 6px">${t}</div>`;
  el.innerHTML='<h2 style="margin:14px 0 8px">KEHADIRAN</h2>'+(anak.map(m=>{
   const r=KHW.filter(x=>x.murid_id===m.id).sort((a,b)=>a.tarikh<b.tarikh?1:-1);
   if(!r.length)return `<div class="card"><h2>${esc(m.nama)}</h2><p style="font-size:13px;color:#777;margin:0">Belum ada rekod kehadiran.</p></div>`;
-  const kini=r.filter(x=>x.tarikh.slice(0,7)===ym0),h=kini.filter(x=>x.status==='hadir').length,kadar=kini.length?Math.round(h/kini.length*100):null;
-  const bulan=[...new Set(r.map(x=>x.tarikh.slice(0,7)))].slice(0,3);
-  return `<div class="card"><h2>${esc(m.nama)}</h2>${kadar===null?'':`<div style="font-size:13px;margin-bottom:4px">Bulan ini: <b>${h}</b> hadir daripada <b>${kini.length}</b> sesi (${kadar}%)</div><div class="bar" style="margin-bottom:10px"><i style="width:${kadar}%;background:#1f9d55"></i></div>`}${bulan.map(b=>{const[y,mm]=b.split('-');return `<div style="margin:10px 0 4px;font-weight:700;color:#142d65">${BLF[+mm-1]} ${y}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${r.filter(x=>x.tarikh.slice(0,7)===b).map(x=>{const d=new Date(x.tarikh+'T00:00:00'),s=ST_H[x.status]||['',''];return `<span style="background:${s[1]};color:#fff;border-radius:14px;padding:5px 10px;font-size:12px">${d.getDate()} ${BL[d.getMonth()]} &middot; ${HARI[d.getDay()].slice(0,3)} &middot; ${esc(x.kelas)} &middot; ${s[0]}</span>`}).join('')}</div>`}).join('')}</div>`}).join('')||'<div class="card">Tiada anak.</div>')}
+  const bulan=[...new Set(r.map(x=>x.tarikh.slice(0,7)))].slice(0,3),rr=r.filter(x=>bulan.includes(x.tarikh.slice(0,7)));
+  const kini=r.filter(x=>x.tarikh.slice(0,7)===ym0),h=kira(kini,'hadir'),kadar=kini.length?Math.round(h/kini.length*100):null;
+  const ringkas=kadar===null?'':`<div style="font-size:13px;margin-bottom:4px">Bulan ini: <b>${h}</b> hadir daripada <b>${kini.length}</b> sesi (${kadar}%)</div><div class="bar"><i style="width:${kadar}%;background:#1f9d55"></i></div>`;
+  const donut=donutSVG(Object.keys(ST_H).map(s=>({l:ST_H[s][0],v:kira(rr,s),c:w(s)})),'sesi');
+  const jalur=bulan.slice().reverse().map(b=>{const a=r.filter(x=>x.tarikh.slice(0,7)===b),t=a.length,[y,mm]=b.split('-');return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><b>${BLF[+mm-1]} ${y}</b><span>${kira(a,'hadir')}/${t} hadir</span></div><div style="display:flex;height:12px;border-radius:9px;overflow:hidden;background:#eee">${Object.keys(ST_H).map(s=>kira(a,s)?`<i style="display:block;width:${kira(a,s)/t*100}%;background:${w(s)}"></i>`:'').join('')}</div></div>`}).join('');
+  const chip=bulan.map(b=>{const[y,mm]=b.split('-');return `<div style="margin:10px 0 4px;font-weight:700;color:#142d65">${BLF[+mm-1]} ${y}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${r.filter(x=>x.tarikh.slice(0,7)===b).map(x=>{const d=new Date(x.tarikh+'T00:00:00'),s=ST_H[x.status]||['',''];return `<span style="background:${s[1]};color:#fff;border-radius:14px;padding:5px 10px;font-size:12px">${d.getDate()} ${BL[d.getMonth()]} &middot; ${HARI[d.getDay()].slice(0,3)} &middot; ${esc(x.kelas)} &middot; ${s[0]}</span>`}).join('')}</div>`}).join('');
+  return `<div class="card"><h2>${esc(m.nama)}</h2>${ringkas}${tj('Kekerapan hadir / tidak hadir')}${donut}${tj('Mengikut bulan')}${jalur}${tj('Butiran')}${chip}</div>`}).join('')||'<div class="card">Tiada anak.</div>')}
 /* ===== Batal resit + bayaran gabungan ===== */
 const JLBL={'3M':'Kelas 3M','Reading':'Reading class','Registration':'Pendaftaran','3M+Registration':'3M + Pendaftaran','Reading+Registration':'Reading + Pendaftaran'};
 async function batalResit(id){
@@ -586,4 +591,15 @@ async function batalResit(id){
  if(r.error){alert(r.error.message);return}
  if(!r.data||!r.data.length){alert('Resit tidak dapat dibatalkan. Akaun admin mungkin belum dibenarkan memadam.');return}
  $('doc').innerHTML='';await loadAdmin();alert('Resit '+b.no_resit+' dibatalkan')}
+/* ===== Kehadiran: kad dashboard admin ===== */
+function kehadiranDash(){
+ const kad=(h,b)=>`<div class="card"><h2>${h}</h2>${b}</div>`;
+ if(KHERR)return kad('Kehadiran','<p style="font-size:13px;color:#b3261e;margin:0">Jadual kehadiran belum disediakan di Supabase. Jalankan SQL kehadiran dahulu.</p>');
+ const ym=ymdL(new Date()).slice(0,7),bl=KH.filter(x=>x.tarikh.slice(0,7)===ym),c=s=>bl.filter(x=>x.status===s).length;
+ const donut=donutSVG(Object.keys(ST_H).map(s=>({l:ST_H[s][0],v:c(s),c:ST_H[s][1]})),'rekod');
+ const kelas=WK.map(w=>{const r=bl.filter(x=>x.kelas===w.k),h=r.filter(x=>x.status==='hadir').length;return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${w.k}</b><span>${r.length?Math.round(h/r.length*100)+'% ('+h+'/'+r.length+')':'-'}</span></div><div class="bar"><i style="width:${r.length?h/r.length*100:0}%;background:${w.c}"></i></div></div>`}).join('');
+ const sesi=[...new Set(KH.map(x=>x.tarikh+'|'+x.kelas))].sort().reverse().slice(0,5).map(k=>{const[t,kls]=k.split('|'),r=KH.filter(x=>x.tarikh===t&&x.kelas===kls),d=new Date(t+'T00:00:00');return `<div class="r"><span>${HARI[d.getDay()].slice(0,3)} ${d.getDate()} ${BL[d.getMonth()]} &middot; <b>${esc(kls)}</b></span><small style="color:#777">${r.filter(x=>x.status==='hadir').length} hadir &middot; ${r.filter(x=>x.status==='tidak').length} tidak &middot; ${r.filter(x=>x.status==='izin').length} izin</small></div>`}).join('');
+ return kad('Kehadiran bulan ini',donut)+kad('Kadar kehadiran mengikut kelas',kelas)+kad('Sesi kehadiran terkini',sesi||'<p style="color:#777;font-size:13px;margin:0">Belum ada kehadiran direkod.</p>')}
+const la0=loadAdmin;
+loadAdmin=async function(){await la0();await muatKH();if(!$('nv').hidden)renderDash()};
 </script></body></html>
