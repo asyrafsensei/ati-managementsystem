@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ms"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATI Management System</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#142d65"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ATI">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
 <style>
 :root{--n:#142d65;--g:#d4a43a;--bg:#f7f3fc}
@@ -525,7 +526,7 @@ const tab0=tab;
 tab=function(t){tab0(t);if(t==='h')bukaHadir()};
 async function muatKH(){
  const{data,error}=await sb.from('kehadiran').select('*').order('tarikh');
- KHERR=!!error;KH=error?[]:(data||[])}
+ KHERR=error?(error.message||'ralat tidak diketahui'):'';KH=error?[]:(data||[])}
 async function bukaHadir(){
  if(!$('hd').value){const n=new Date(),wd=n.getDay();$('hd').value=ymdL(n);$('hk').value=wd>=1&&wd<=4?WK[wd-1].k:WK[0].k}
  await muatKH();muatHadir()}
@@ -539,7 +540,7 @@ function senaraiHadir(){
 function renderHadir(){
  const ds=$('hd').value,k=$('hk').value,ym=ds.slice(0,7),ss=senaraiHadir();
  let n='';
- if(KHERR)n='<span style="color:#b3261e">Jadual kehadiran belum disediakan di Supabase. Jalankan SQL kehadiran dahulu.</span>';
+ if(KHERR)n='<span style="color:#b3261e">Kehadiran tidak dapat dimuat. Pastikan SQL kehadiran sudah dijalankan di Supabase.<br><small>Mesej: '+esc(KHERR)+'</small></span>';
  else if(ds){const e=KAL.find(x=>x.tarikh===ds);if(e)n=`<span style="color:${JC[e.jenis]};font-weight:700">${esc(LB[e.jenis])}${e.catatan?': '+esc(e.catatan):''}</span>`;
   else{const wd=new Date(ds+'T00:00:00').getDay(),w=WK.findIndex(x=>x.k===k);if(wd!==w+1)n='<span style="color:#777">Tarikh ini bukan hari biasa bagi kelas '+esc(k)+'.</span>'}}
  $('hn').innerHTML=n;
@@ -594,7 +595,7 @@ async function batalResit(id){
 /* ===== Kehadiran: kad dashboard admin ===== */
 function kehadiranDash(){
  const kad=(h,b)=>`<div class="card"><h2>${h}</h2>${b}</div>`;
- if(KHERR)return kad('Kehadiran','<p style="font-size:13px;color:#b3261e;margin:0">Jadual kehadiran belum disediakan di Supabase. Jalankan SQL kehadiran dahulu.</p>');
+ if(KHERR)return kad('Kehadiran','<p style="font-size:13px;color:#b3261e;margin:0">Kehadiran tidak dapat dimuat. Pastikan SQL kehadiran sudah dijalankan di Supabase.<br><small>Mesej: '+esc(KHERR)+'</small></p>');
  const ym=ymdL(new Date()).slice(0,7),bl=KH.filter(x=>x.tarikh.slice(0,7)===ym),c=s=>bl.filter(x=>x.status===s).length;
  const donut=donutSVG(Object.keys(ST_H).map(s=>({l:ST_H[s][0],v:c(s),c:ST_H[s][1]})),'rekod');
  const kelas=WK.map(w=>{const r=bl.filter(x=>x.kelas===w.k),h=r.filter(x=>x.status==='hadir').length;return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${w.k}</b><span>${r.length?Math.round(h/r.length*100)+'% ('+h+'/'+r.length+')':'-'}</span></div><div class="bar"><i style="width:${r.length?h/r.length*100:0}%;background:${w.c}"></i></div></div>`}).join('');
@@ -602,4 +603,6 @@ function kehadiranDash(){
  return kad('Kehadiran bulan ini',donut)+kad('Kadar kehadiran mengikut kelas',kelas)+kad('Sesi kehadiran terkini',sesi||'<p style="color:#777;font-size:13px;margin:0">Belum ada kehadiran direkod.</p>')}
 const la0=loadAdmin;
 loadAdmin=async function(){await la0();await muatKH();if(!$('nv').hidden)renderDash()};
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
