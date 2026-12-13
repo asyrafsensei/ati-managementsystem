@@ -261,7 +261,7 @@ ${card('Kutipan 6 bulan terakhir (RM)',barSVG(vals,lbs))}
 ${card('Pengumuman terkini',I.slice(-3).reverse().map(i=>`<div class="r"><span>${esc(i.tajuk)}</span><small style="color:#777">${i.aktif?'Aktif':'Disembunyi'}</small></div>`).join('')||'<p style="color:#777;font-size:13px">Tiada pengumuman.</p>')}`;
  document.querySelectorAll('#db .card').forEach(c=>{if(c.children.length<2)c.insertAdjacentHTML('beforeend','<p style="color:#777;font-size:13px;margin:0">Tiada.</p>')})}
 function cetakKal(){show(`<h3>AKADEMI TUNAS IMPIAN</h3><p style="text-align:center;margin:0 0 10px"><b>KALENDAR KELAS &middot; ${BLF[cm].toUpperCase()} ${cy}</b></p>`+calHTML(cy,cm,false))}
-function infoHTML(a){return a.length?'<h2 style="margin:14px 0 8px">INFO TERKINI</h2>'+a.map(i=>`<div class="card">${i.gambar?`<img src="${esc(i.gambar)}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">`:''}<h2 style="margin-bottom:6px">${esc(i.tajuk)}</h2><div style="white-space:pre-wrap;font-size:14px">${esc(i.isi)}</div><div style="font-size:11px;color:#999;margin-top:8px">${esc(String(i.created_at).slice(0,10))}</div></div>`).join(''):''}
+function infoHTML(a){return a.length?'<h2 style="margin:14px 0 8px">INFO TERKINI</h2>'+a.map(i=>`<div class="card">${i.gambar?`<img src="${esc(i.gambar)}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">`:''}<h2 style="margin-bottom:6px">${esc(i.tajuk)}</h2><div style="white-space:pre-wrap;font-size:14px">${esc(i.isi)}</div><div style="font-size:11px;color:#999;margin-top:8px">${esc(String(i.created_at).slice(0,10))}</div><button class="btn s g" style="margin-top:10px" onclick="kongsiInfo(${i.id})">Kongsi</button></div>`).join(''):''}
 async function loadInfo(){const{data}=await sb.from('info').select('*').eq('aktif',true).order('created_at',{ascending:false}).limit(10);const h=infoHTML(data||[]);$('ib1').innerHTML=h;$('ib2').innerHTML=h}
 function kecil(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(r,'image/jpeg',.82)};i.src=URL.createObjectURL(f)})}
 $('fi').onsubmit=async e=>{e.preventDefault();let url=null,fail=null;const f=$('ig').files[0];
@@ -605,4 +605,21 @@ const la0=loadAdmin;
 loadAdmin=async function(){await la0();await muatKH();if(!$('nv').hidden)renderDash()};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ===== Butang Kongsi pada Info Terkini ===== */
+let INFO=[],INFOF={};
+function prefetchInfo(i){
+ if(!i.gambar||INFOF[i.id])return;
+ fetch(i.gambar).then(r=>r.ok?r.blob():null).then(b=>{if(b)INFOF[i.id]=new File([b],'info-ati-'+i.id+'.jpg',{type:b.type||'image/jpeg'})}).catch(()=>{})}
+const ih0=infoHTML;
+infoHTML=function(a){INFO=a;a.forEach(prefetchInfo);return ih0(a)};
+async function kongsiInfo(id){
+ const i=INFO.find(x=>x.id===id);if(!i)return;
+ const url=location.origin+location.pathname;
+ const teks=i.tajuk+(i.isi?'\n\n'+i.isi:'')+'\n\nAkademi Tunas Impian\n'+url;
+ try{
+  const f=INFOF[id];
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:i.tajuk,text:teks});return}
+  if(navigator.share){await navigator.share({title:i.tajuk,text:teks});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank')}
 </script></body></html>
