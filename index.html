@@ -279,7 +279,7 @@ async function loadAdmin(){
  D={waris:r[0].data,murid:r[1].data,bayaran:r[2].data,kemajuan:r[3].data,info:r[4].data,pin:r[5].data};renderAll()}
 
 function rBay(id){$(id).innerHTML=D.bayaran.slice().reverse().map(b=>`<tr><td>${esc(b.no_resit)}</td><td>${esc(N(b.murid_id))}</td><td>${esc(JLBL[b.jenis]||b.jenis)} ${per(b)}</td><td>RM${Number(b.jumlah).toFixed(2)}</td><td><button class="btn s" onclick="resit(${b.id})">Resit</button>${id==='tb'?` <button class="btn g s" onclick="batalResit(${b.id})">Batal</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5>Tiada rekod</td></tr>'}
-function rKem(id){$(id).innerHTML=D.kemajuan.slice().reverse().map(k=>`<tr><td>${esc(N(k.murid_id))}</td><td>${per(k)}</td><td>${esc(k.membaca)} / ${esc(k.menulis)} / ${esc(k.mengira)}</td><td><button class="btn s" onclick="kad(${k.id})">Kad</button></td></tr>`).join('')||'<tr><td colspan=4>Tiada rekod</td></tr>'}
+function rKem(id){$(id).innerHTML=D.kemajuan.slice().reverse().map(k=>`<tr><td>${esc(N(k.murid_id))}</td><td>${per(k)}</td><td>${esc(k.membaca)} / ${esc(k.menulis)} / ${esc(k.mengira)}</td><td><button class="btn s" onclick="kad(${k.id})">Kad</button>${id==='tk'?` <button class="btn g s" onclick="padamKemajuan(${k.id})">Padam</button>`:''}</td></tr>`).join('')||'<tr><td colspan=4>Tiada rekod</td></tr>'}
 function renderAll(){
  const W=i=>D.waris.find(w=>w.id===i)||{};
  $('tm').innerHTML=D.murid.map(m=>`<tr><td>${mInfo(m)}</td><td>${m.disahkan===false?`<select onchange="tukarKelas(${m.id},this.value)">${kOpt(m.kelas)}</select>`:esc(kl(m.kelas))}${m.kelas2?`<div style="font-size:11px;color:#777">+ ${esc(kl(m.kelas2))}</div>`:''}</td><td>${m.disahkan===false?'<b style="color:#b3261e">Menunggu</b>':m.aktif===false?'<b style="color:#8893b0">Berhenti</b>':'Sah'}</td><td>${esc(W(m.waris_id).nama)}<div style="font-size:11px;color:#777">${esc(W(m.waris_id).kawasan||'')}${W(m.waris_id).alamat?' · '+esc(W(m.waris_id).alamat):''}</div></td><td>${esc(W(m.waris_id).telefon)}</td><td>${m.disahkan===false?`<button class="btn g s" onclick="sahkan(${m.id})">Sahkan</button> `:''}<button class="btn s" onclick="setPin(${m.waris_id})">Set PIN</button> <button class="btn s" onclick="ubahMurid(${m.id})">Ubah</button></td></tr>`).join('')||'<tr><td colspan=6>Tiada murid</td></tr>';
@@ -622,4 +622,25 @@ async function kongsiInfo(id){
   if(navigator.share){await navigator.share({title:i.tajuk,text:teks});return}
  }catch(e){if(e&&e.name==='AbortError')return}
  window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank')}
+/* ===== Padam kemajuan + elak simpan dua kali ===== */
+async function padamKemajuan(id){
+ const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
+ if(!confirm('Padam rekod kemajuan '+N(k.murid_id)+' ('+per(k)+')?\n\nRekod ini akan dipadam dan tidak boleh dipulihkan.'))return;
+ const r=await sb.from('kemajuan').delete().eq('id',id).select();
+ if(r.error){alert(r.error.message);return}
+ if(!r.data||!r.data.length){alert('Rekod tidak dapat dipadam. Akaun admin mungkin belum dibenarkan memadam.');return}
+ $('doc').innerHTML='';await loadAdmin();alert('Rekod kemajuan dipadam')}
+function lindungSubmit(id,semak){
+ const f=$(id),h=f.onsubmit;let sibuk=false;
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  if(sibuk)return;
+  if(semak&&!semak())return;
+  sibuk=true;const b=f.querySelector('button[type=submit],button:not([type])');if(b)b.disabled=true;
+  try{await h(e)}finally{sibuk=false;if(b)b.disabled=false}}}
+lindungSubmit('fk',()=>{
+ const[y,m]=$('kb').value.split('-'),mid=+$('km').value;
+ const ada=D.kemajuan.find(k=>k.murid_id===mid&&k.bulan===+m&&k.tahun===+y);
+ return !ada||confirm('Rekod kemajuan '+N(mid)+' untuk '+BL[+m-1]+' '+y+' sudah ada.\n\nSimpan sebagai rekod baharu juga?')});
+lindungSubmit('fb');
 </script></body></html>
