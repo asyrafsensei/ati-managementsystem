@@ -297,7 +297,7 @@ $('fm').onsubmit=async e=>{e.preventDefault();
 async function setPin(wid){const p=prompt('PIN baharu (6 digit):');if(!p)return;
  const{error}=await sb.rpc('admin_reset_pin',{p_waris_id:wid,p_pin:p});alert(error?error.message:'PIN disimpan')}
 $('fk').onsubmit=async e=>{e.preventDefault();const[y,m]=$('kb').value.split('-');
- const r=await sb.from('kemajuan').insert({murid_id:+$('km').value,bulan:+m,tahun:+y,membaca:$('kr').value,menulis:$('kw').value,mengira:$('kc').value,catatan:$('kn').value}).select().single();
+ const r=await sb.from('kemajuan').insert({murid_id:+$('km').value,bulan:+m,tahun:+y,membaca:$('kr').value,menulis:$('kw').value,mengira:$('kc').value,catatan:$('kn').value,tarikh_nilai:$('kt').value||null,pelapor:$('kg').value||null}).select().single();
  if(r.error){alert(r.error.message);return}
  await loadAdmin();kad(r.data.id);$('kn').value=''};
 $('fb').onsubmit=async e=>{e.preventDefault();const[y,m]=$('bb').value.split('-');
@@ -318,8 +318,11 @@ function resit(id){const b=D.bayaran.find(x=>x.id===id);if(!b)return;
  const row=(l,v)=>`<div class="rr"><span>${l}</span><b>${v}</b></div>`;
  show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(N(b.murid_id)).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature<span class="sig">Haniff</span></div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>`)}
 function kad(id){const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
+ const mm=D.murid.find(x=>x.id===k.murid_id)||{};
+ const tNilai=k.tarikh_nilai?fmtT(k.tarikh_nilai):(k.created_at?(d=>d.getDate()+' '+BL[d.getMonth()]+' '+d.getFullYear())(new Date(k.created_at)):'');
+ const foto=mm.gambar?`<img src="${esc(sb.storage.from('murid').getPublicUrl(mm.gambar).data.publicUrl)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #d4a43a;flex:none">`:'';
  const bar=(n,v)=>`<div style="margin:12px 0"><div class="r" style="border:0;padding:0 0 4px"><b>${n}</b><b>${esc(v)}</b></div><div class="bar"><i style="width:${(parseInt(String(v).slice(2))||0)/6*100}%"></i></div></div>`;
- show(`<h3>AKADEMI TUNAS IMPIAN</h3><p style="text-align:center;margin:0 0 12px"><b>KAD KEMAJUAN MURID</b></p><h3 style="text-align:left">${esc(N(k.murid_id))}</h3><p>${per(k)}</p>${bar('Membaca',k.membaca)}${bar('Menulis',k.menulis)}${bar('Mengira',k.mengira)}<b>Catatan guru</b><p>${esc(k.catatan||'Tiada catatan.')}</p><p style="text-align:center;color:#b8860b"><b>Asas Kukuh, Masa Depan Gemilang!</b></p>`)}
+ show(`<h3>AKADEMI TUNAS IMPIAN</h3><p style="text-align:center;margin:0 0 12px"><b>KAD KEMAJUAN MURID</b></p><div style="display:flex;gap:14px;align-items:center;margin:6px 0 4px">${foto}<div><h3 style="text-align:left;margin:0">${esc(N(k.murid_id))}</h3><div style="font-size:15px;margin-top:2px">${per(k)}</div></div></div>${bar('Membaca',k.membaca)}${bar('Menulis',k.menulis)}${bar('Mengira',k.mengira)}<b>Catatan guru</b><p>${esc(k.catatan||'Tiada catatan.')}</p><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:14px 0 6px;color:#24345a"><div><div style="color:#777;font-size:11px">Tarikh penilaian</div><b>${esc(tNilai)}</b></div>${k.pelapor?`<div style="text-align:right"><div style="color:#777;font-size:11px">Guru pelapor</div><b>${esc(k.pelapor)}</b></div>`:''}</div><p style="text-align:center;color:#b8860b"><b>Asas Kukuh, Masa Depan Gemilang!</b></p>`)}
 
 loadInfo();loadKal();sb.auth.getSession().then(({data})=>{if(data.session)enterAdmin()});
 /* ===== Umur, sekolah/taska, gambar anak + butang + Anak ===== */
@@ -643,4 +646,17 @@ lindungSubmit('fk',()=>{
  const ada=D.kemajuan.find(k=>k.murid_id===mid&&k.bulan===+m&&k.tahun===+y);
  return !ada||confirm('Rekod kemajuan '+N(mid)+' untuk '+BL[+m-1]+' '+y+' sudah ada.\n\nSimpan sebagai rekod baharu juga?')});
 lindungSubmit('fb');
+/* ===== Kad kemajuan: tarikh penilaian, guru pelapor, gambar murid ===== */
+const PELAPOR=['Cikgu Asyraf','Cikgu Syira'];
+const fmtT=s=>{if(!s)return '';const[y,mm,d]=String(s).slice(0,10).split('-');return (+d)+' '+BL[+mm-1]+' '+y};
+$('kb').insertAdjacentHTML('afterend','<label>Tarikh penilaian</label><input id="kt" type="date" required>');
+$('kt').value=ymdL(new Date());
+$('kn').insertAdjacentHTML('afterend','<label>Guru pelapor</label><select id="kg" required>'+PELAPOR.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')+'</select>');
+const mu0=muatExtra;
+muatExtra=async function(){
+ await mu0();
+ if(!WC.tel)return;
+ const{data}=await sb.rpc('waris_kemajuan_extra',{p_telefon:WC.tel,p_pin:WC.pin});
+ if(!Array.isArray(data))return;
+ data.forEach(x=>{const k=D.kemajuan.find(y=>y.id===x.id);if(k){k.tarikh_nilai=x.tarikh_nilai;k.pelapor=x.pelapor}})};
 </script></body></html>
