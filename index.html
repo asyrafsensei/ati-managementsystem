@@ -316,7 +316,7 @@ function resit(id){const b=D.bayaran.find(x=>x.id===id);if(!b)return;
  const d=new Date(b.created_at),tk=d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
  const j=Number(b.jumlah),am=j%1?j.toFixed(2):j;
  const row=(l,v)=>`<div class="rr"><span>${l}</span><b>${v}</b></div>`;
- show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(N(b.murid_id)).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature<span class="sig">Haniff</span></div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>`)}
+ show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(N(b.murid_id)).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature<span class="sig">Haniff</span></div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>${kongsiBar(b)}`)}
 function kad(id){const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
  const mm=D.murid.find(x=>x.id===k.murid_id)||{};
  const tNilai=k.tarikh_nilai?fmtT(k.tarikh_nilai):(k.created_at?(d=>d.getDate()+' '+BL[d.getMonth()]+' '+d.getFullYear())(new Date(k.created_at)):'');
@@ -659,4 +659,52 @@ muatExtra=async function(){
  const{data}=await sb.rpc('waris_kemajuan_extra',{p_telefon:WC.tel,p_pin:WC.pin});
  if(!Array.isArray(data))return;
  data.forEach(x=>{const k=D.kemajuan.find(y=>y.id===x.id);if(k){k.tarikh_nilai=x.tarikh_nilai;k.pelapor=x.pelapor}})};
+/* ===== Kongsi resit: menu kongsi, WhatsApp waris, Telegram ===== */
+const H2C={src:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',sri:'sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA=='};
+let H2CP=null,RIMEJ={};
+function muatH2C(){
+ if(window.html2canvas)return Promise.resolve();
+ if(H2CP)return H2CP;
+ H2CP=new Promise((ok,gagal)=>{
+  const s=document.createElement('script');s.src=H2C.src;s.integrity=H2C.sri;s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';
+  s.onload=ok;s.onerror=()=>{H2CP=null;gagal(new Error('h2c'))};
+  document.head.appendChild(s);setTimeout(()=>gagal(new Error('masa')),15000)});
+ return H2CP}
+function dataResit(b){
+ const jn={Registration:'REGISTRATION',Reading:'READING CLASS','3M':'KELAS 3M','3M+Registration':'KELAS 3M + PENDAFTARAN','Reading+Registration':'READING CLASS + PENDAFTARAN'}[b.jenis]||b.jenis;
+ const u=b.bulan&&b.jenis!=='Registration'?' ('+BF[b.bulan-1]+' '+b.tahun+')':'';
+ const d=new Date(b.created_at),j=Number(b.jumlah);
+ return{no:b.no_resit,nama:String(N(b.murid_id)).toUpperCase(),jumlah:'RM'+(j%1?j.toFixed(2):j),untuk:jn+u,tarikh:d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()}}
+function teksResit(b,tebal){
+ const d=dataResit(b),B=s=>tebal?'*'+s+'*':s;
+ return [B('RESIT RASMI - AKADEMI TUNAS IMPIAN'),'No. Resit: '+d.no,'Diterima daripada: '+d.nama,'Jumlah: '+d.jumlah,'Bayaran untuk: '+d.untuk,'Tarikh: '+d.tarikh,'','Terima kasih. Asas Kukuh, Masa Depan Gemilang!'].join('\n')}
+async function siapImej(b){
+ if(RIMEJ[b.id])return RIMEJ[b.id];
+ await muatH2C();
+ try{await document.fonts.ready}catch(e){}
+ const el=document.querySelector('#doc .rc');if(!el)throw new Error('tiada resit');
+ const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ if(!blob)throw new Error('tiada imej');
+ return RIMEJ[b.id]=new File([blob],'resit-'+b.no_resit+'.png',{type:'image/png'})}
+function kongsiBar(b){
+ setTimeout(()=>siapImej(b).catch(()=>{}),0);
+ const admin=$('nw').hidden;
+ return `<div class="np" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px"><button class="btn s" onclick="kongsiResit(${b.id},'share')">Kongsi</button>${admin?`<button class="btn s" onclick="kongsiResit(${b.id},'wa')">WhatsApp waris</button>`:''}<button class="btn s" onclick="kongsiResit(${b.id},'tg')">Telegram</button></div>`}
+async function kongsiResit(id,mod){
+ const b=D.bayaran.find(x=>x.id===id);if(!b)return;
+ if(mod==='wa'){
+  const m=D.murid.find(x=>x.id===b.murid_id),w=D.waris.find(x=>x.id===b.waris_id)||D.waris.find(x=>x.id===(m||{}).waris_id);
+  if(!w||!w.telefon){alert('No. telefon waris tidak dijumpai.');return}
+  window.open(waURL(w.telefon,teksResit(b,true)),'_blank');return}
+ if(mod==='tg'){
+  window.open('https://t.me/share/url?url='+encodeURIComponent(location.origin+location.pathname)+'&text='+encodeURIComponent(teksResit(b,false)),'_blank');return}
+ const teks=teksResit(b,true),tajuk='Resit '+b.no_resit;
+ try{
+  let f=RIMEJ[id];
+  if(!f){try{f=await siapImej(b)}catch(e){f=null}}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:tajuk,text:teks});return}
+  if(navigator.share){await navigator.share({title:tajuk,text:teks});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank')}
 </script></body></html>
