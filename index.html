@@ -244,9 +244,7 @@ function renderDash(){
   strip.push(`<div style="min-width:74px;border-radius:14px;padding:8px 6px;text-align:center;background:${bg};color:${c};${i===0?'outline:3px solid #d4a43a;':''}"><div style="font-size:10px">${i===0?'HARI INI':HARI[wd].slice(0,3).toUpperCase()}</div><div style="font-size:20px;font-weight:800">${d.getDate()}</div><div style="font-size:10px;font-weight:700">${esc(tx)}</div></div>`)}
  const ks=WK.map(w=>({k:w.k,c:w.c,n:aktif.filter(m=>m.kelas===w.k||m.kelas2===w.k).length})),lain=aktif.filter(m=>!WK.some(w=>w.k===m.kelas)).length;if(lain)ks.push({k:'Lain',c:'#8893b0',n:lain});
  const mk=Math.max(1,...ks.map(x=>x.n));
- $('db').innerHTML=`<div style="font-size:12px;color:#777;margin:2px 0 10px">${HARI[n.getDay()]}, ${n.getDate()} ${BLF[n.getMonth()]} ${thn}</div>
-<div style="background:linear-gradient(135deg,#142d65,#2b4a96);border-radius:20px;padding:18px;color:#fff;margin-bottom:12px"><div style="font-size:12px;opacity:.8">Kutipan yuran ${BLF[bln-1]} ${thn}</div><div style="font-size:34px;font-weight:800;color:#f3d58a">RM${kini.toFixed(2)}</div><div style="font-size:12px;opacity:.85">${dl===null?'Belum ada data bulan lepas':(dl>=0?'▲ ':'▼ ')+Math.abs(dl)+'% berbanding bulan lepas'}</div></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">${tile(aktif.length,'Murid aktif','#e9ddfb','m')}${tile(tunggu.length,'Menunggu pengesahan','#fce4e8','m')}${tile(belum.length,'Belum bayar bulan ini','#fff1d6','b')}${tile(belumK.length,'Kemajuan belum dikemas kini','#ddebfa','k')}</div>
+ $('db').innerHTML=`${dashAdmin({n,aktif,tunggu:tunggu,belum,belumK,kini,dl})}
 ${pinq.length?card('Permintaan reset PIN',pinq.map(x=>`<div class="r"><span>${esc(W(x.waris_id).nama)}<br><small style="color:#777">${esc(W(x.waris_id).telefon)} &middot; ${esc(D.murid.filter(m=>m.waris_id===x.waris_id).map(m=>m.nama).join(', '))}</small></span><button class="btn g s" onclick="resetPin(${x.waris_id},this)">Reset &amp; WhatsApp</button></div>`).join('')):''}
 ${card('Tujuh hari akan datang',`<div style="display:flex;gap:8px;overflow:auto;padding:4px 2px">${strip.join('')}</div>`)}
 ${card('Belum bayar bulan ini',belum.slice(0,8).map(m=>`<div class="r"><span>${esc(m.nama)}<br><small style="color:#777">${esc(kl(m.kelas))}</small></span><button class="btn s" onclick="waBayar(${m.id},this)">WhatsApp</button></div>`).join('')+more(belum,8)||'')}
@@ -707,4 +705,100 @@ async function kongsiResit(id,mod){
   if(navigator.share){await navigator.share({title:tajuk,text:teks});return}
  }catch(e){if(e&&e.name==='AbortError')return}
  window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank')}
+/* ===== Gaya dashboard baharu (biru pastel ATI), sambutan dan dashboard waris ===== */
+(function(){const st=document.createElement('style');st.textContent=`
+body{background:linear-gradient(180deg,#e6eeff 0%,#f4f8ff 55%,#f7faff 100%) fixed}
+header{background:transparent!important;color:#142d65;padding:14px 16px 6px}
+header b{font-size:13px;font-weight:600;color:#4a5f8f}
+header .btn{background:#fff!important;color:#142d65!important;border:1px solid #dbe5fb;box-shadow:0 4px 12px #142d6514;border-radius:14px;padding:9px 16px}
+main{padding-bottom:120px}
+.card{border-radius:24px;box-shadow:0 10px 28px #2b4a9620}
+nav#nv,nav#nw{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;border:0;border-radius:36px;background:linear-gradient(135deg,#3b5bb0,#142d65);box-shadow:0 14px 34px #142d6566;padding:8px;gap:4px;max-width:880px;margin:0 auto;scrollbar-width:none}
+nav#nv::-webkit-scrollbar,nav#nw::-webkit-scrollbar{display:none}
+nav#nv button,nav#nw button{background:transparent;color:#dce6ff;padding:11px 16px;border-radius:28px;font-weight:600;font-size:14px}
+nav#nv button.on,nav#nw button.on{background:#fff;color:#142d65;box-shadow:0 4px 12px #0003}
+.ketik nav#nv,.ketik nav#nw{display:none!important}
+.dbn{border-radius:32px;padding:22px 20px;margin-bottom:14px;background:linear-gradient(145deg,#cfe0ff,#bcd3fb);box-shadow:0 14px 34px #2b4a962e}
+.dbn h1{font-size:24px;line-height:1.3;color:#142d65;margin:0 0 8px;font-weight:800}
+.dbn p{font-size:15px;color:#33497f;margin:0 0 16px}
+.pen{font-size:15px;cursor:pointer;opacity:.7}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qb{border:0;border-radius:30px;padding:15px 10px;font-weight:700;font-size:15px;font-family:inherit;background:#fff;color:#142d65;box-shadow:0 6px 14px #142d6512}
+.qb.p{background:#142d65;color:#fff}
+.dsm{background:#fff;border-radius:32px;padding:20px;margin-bottom:14px;box-shadow:0 12px 30px #2b4a9622}
+.dsm h2{font-size:20px;color:#142d65;margin:0 0 6px}
+.dsm p{font-size:14px;color:#4a5f8f;margin:0}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tl{border-radius:26px;padding:20px 16px;cursor:pointer;min-height:104px;display:flex;flex-direction:column;justify-content:center}
+.tl b{font-size:30px;line-height:1.05;color:#142d65;font-weight:800;word-break:break-word}
+.tl span{font-size:13px;color:#4a5f8f;margin-top:8px}
+#db .card,#wdash .card{background:#fff}
+`;document.head.appendChild(st)})();
+/* sembunyikan menu bawah semasa menaip */
+document.addEventListener('focusin',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))document.body.classList.add('ketik')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))document.body.classList.remove('ketik')},200));
+
+const AWALAN=['mohd','mohamad','muhammad','muhamad','md','nur','nurul','siti','nor','noor','nurin','puan','tuan','cik','encik','en','pn','dato','datin','haji','hajah','hj','cikgu'];
+function namaRingkas(n){
+ const w=String(n||'').trim().split(/\s+/).filter(Boolean),pisah=['bin','binti','bt','bte','b','b.','a/l','a/p'];
+ const a=[];for(const x of w){if(a.length&&pisah.includes(x.toLowerCase()))break;a.push(x)}
+ const b=a.filter(x=>!AWALAN.includes(x.toLowerCase().replace(/\.$/,'')));
+ return namaKemas((b.length?b:a)[0]||'')}
+function salam(){const h=new Date().getHours();return h<12?'Selamat pagi':h<14?'Selamat tengah hari':h<19?'Selamat petang':'Selamat malam'}
+function setMasuk(n){const b=document.querySelector('header b');if(b)b.textContent=n?'Masuk sebagai '+n:'ATI Management System'}
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let ADM={id:null,email:'',nama:''};
+async function muatNamaAdmin(){
+ const{data}=await sb.auth.getUser();const u=data&&data.user;if(!u)return;
+ ADM.id=u.id;ADM.email=u.email||'';
+ let nama=lsGet('ati_nama_'+u.id);
+ if(!nama){try{const r=await sb.from('admins').select('*').eq('user_id',u.id).limit(1);const row=r.data&&r.data[0];if(row){const t=row.nama_ringkas||row.nama||row.name||'';if(t)nama=row.nama_ringkas?namaKemas(t):namaRingkas(t)}}catch(e){}}
+ if(!nama){
+  const cad=namaKemas((ADM.email.split('@')[0]||'').replace(/[._\d]+/g,' ').trim());
+  const j=prompt('Nama ringkas anda untuk sambutan di dashboard (contoh: Cikgu Haniff):',cad);
+  nama=namaKemas(String(j||cad||'').trim())||'Cikgu';
+  lsSet('ati_nama_'+u.id,nama)}
+ ADM.nama=nama;setMasuk(nama)}
+function ubahNamaRingkas(){
+ const j=prompt('Nama ringkas untuk sambutan:',ADM.nama);if(j===null)return;
+ const n=namaKemas(String(j).trim());if(!n)return;
+ ADM.nama=n;if(ADM.id)lsSet('ati_nama_'+ADM.id,n);setMasuk(n);renderDash()}
+const ea0=enterAdmin;
+enterAdmin=async function(){const ok=await ea0();if(ok){await muatNamaAdmin();renderDash()}return ok};
+
+const rmF=v=>'RM'+(v%1?v.toFixed(2):v);
+const tl=(v,l,bg,js)=>`<div class="tl" style="background:${bg}" onclick="${js}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+function dashAdmin(c){
+ const n=c.n,ds=ymdL(n),wd=n.getDay(),k=wd>=1&&wd<=4?WK[wd-1].k:null,e=KAL.find(x=>x.tarikh===ds);
+ const bl=KH.filter(x=>x.tarikh.slice(0,7)===ds.slice(0,7)),hadir=bl.filter(x=>x.status==='hadir').length;
+ const kadar=bl.length?Math.round(hadir/bl.length*100)+'%':'-';
+ let hari;
+ if(e)hari=`Hari ini: <b>${esc(LB[e.jenis])}</b>${e.catatan?' ('+esc(e.catatan)+')':''}.`;
+ else if(k){const bil=c.aktif.filter(m=>m.kelas===k||m.kelas2===k).length,rec=KH.filter(x=>x.tarikh===ds&&x.kelas===k).length;hari=`Kelas hari ini: <b>${k}</b> (${bil} murid). Kehadiran ${rec?'sudah':'belum'} direkod.`}
+ else hari='Tiada kelas biasa hari ini.';
+ return `<div class="dbn"><h1>${salam()}, ${esc(ADM.nama||'Cikgu')}! 👋 <span class="pen" onclick="ubahNamaRingkas()">✏️</span></h1><p>Akademi Tunas Impian. Apa yang anda mahu buat hari ini?</p><div class="qg"><button class="qb p" onclick="tab('h')">✅ Tanda kehadiran</button><button class="qb" onclick="tab('b')">💳 Rekod bayaran</button><button class="qb" onclick="tab('m')">🧒 Daftar murid</button><button class="qb" onclick="tab('c')">📅 Kalendar</button></div></div>
+<div class="dsm"><h2>${HARI[n.getDay()]}, ${n.getDate()} ${BLF[n.getMonth()]} ${n.getFullYear()}</h2><p>${hari}</p><div class="tg">${tl(c.aktif.length,'Murid aktif','#e1ebff',"tab('m')")}${tl(rmF(c.kini),'Kutipan bulan ini','#d9efff',"tab('b')")}${tl(c.belum.length,'Belum bayar bulan ini','#fff0cc',"tab('b')")}${tl(c.tunggu.length,'Menunggu pengesahan','#e6e6ff',"tab('m')")}${tl(kadar,'Kehadiran bulan ini','#e0f4ef',"tab('h')")}${tl(c.belumK.length,'Kemajuan belum dikemas kini','#fde6ea',"tab('k')")}</div></div>`}
+
+/* dashboard waris */
+$('s-w').insertAdjacentHTML('afterbegin','<div id="wdash"></div>');
+function lompatKad(t){const k=[...document.querySelectorAll('#s-w .card')].find(c=>{const h=c.querySelector('h2');return h&&h.textContent.trim().startsWith(t)});if(k)k.scrollIntoView({behavior:'smooth',block:'start'})}
+function pemCount(){
+ const kls=new Set(D.murid.flatMap(m=>[m.kelas,m.kelas2]).filter(Boolean)),t0=new Date();t0.setHours(0,0,0,0);
+ return KAL.filter(e=>new Date(e.tarikh+'T00:00:00')>=t0&&(e.jenis==='acara'||sasarE(e).some(k=>kls.has(k)))).length}
+function renderWDash(){
+ const el=$('wdash');if(!el||$('nw').hidden)return;
+ const w=D.waris[0]||{},n=new Date(),bln=n.getMonth()+1,thn=n.getFullYear();
+ setMasuk(w.nama||'');
+ const anak=D.murid.filter(m=>m.aktif!==false);
+ const bs=new Set(D.bayaran.filter(x=>x.bulan===bln&&x.tahun===thn&&x.jenis!=='Registration').map(x=>x.murid_id));
+ const dibayar=anak.filter(m=>bs.has(m.id)).length;
+ const bl=KHW.filter(x=>x.tarikh.slice(0,7)===ymdL(n).slice(0,7)),h=bl.filter(x=>x.status==='hadir').length;
+ const kadar=bl.length?Math.round(h/bl.length*100)+'%':'-';
+ const nama=namaRingkas(w.nama)||'ibu bapa';
+ el.innerHTML=`<div class="dbn"><h1>${salam()}, ${esc(nama)}! 👋</h1><p>Akademi Tunas Impian. Semak yuran, kehadiran dan kemajuan anak anda di sini.</p><div class="qg"><button class="qb p" onclick="lompatKad('Bayar')">💳 Bayar yuran</button><button class="qb" onclick="lompatKad('Bayaran')">🧾 Resit</button><button class="qb" onclick="lompatKad('Kemajuan')">📈 Kemajuan</button><button class="qb" onclick="tabW('hw')">✅ Kehadiran</button></div></div>
+<div class="dsm"><h2>${HARI[n.getDay()]}, ${n.getDate()} ${BLF[n.getMonth()]} ${thn}</h2><p>Yuran ${BLF[bln-1]}: ${dibayar} daripada ${anak.length} anak telah direkodkan.</p><div class="tg">${tl(anak.length,'Anak didaftarkan','#e1ebff',"lompatKad('Anak')")}${tl(dibayar+'/'+anak.length,'Yuran bulan ini','#d9efff',"lompatKad('Bayaran')")}${tl(kadar,'Kehadiran bulan ini','#e0f4ef',"tabW('hw')")}${tl(D.kemajuan.length,'Kad kemajuan','#fde6ea',"lompatKad('Kemajuan')")}${tl(D.bayaran.length,'Resit bayaran','#fff0cc',"lompatKad('Bayaran')")}${tl(pemCount(),'Pemakluman akan datang','#e6e6ff',"tabW('p')")}</div></div>`}
+const rp0=renderPem;
+renderPem=function(){rp0();renderWDash()};
+const mk0=muatKehadiran;
+muatKehadiran=async function(){await mk0();renderWDash()};
 </script></body></html>
