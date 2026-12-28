@@ -60,7 +60,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radiu
 <div class="card"><h2>Rekod terdahulu</h2><div class="tw"><table><thead><tr><th>Murid</th><th>Tempoh</th><th>M / W / K</th><th></th></tr></thead><tbody id="tk"></tbody></table></div></div></div>
 
 <div class="sec" id="s-b" hidden>
-<div class="card"><h2>Rekod bayaran</h2><form id="fb"><label>Murid</label><select id="bm" required></select><label>Jenis</label><select id="bj"><option value="3M">Kelas 3M</option><option value="Reading">Reading class</option><option value="Registration">Pendaftaran</option><option value="3M+Registration">Kelas 3M + Pendaftaran</option><option value="Reading+Registration">Reading class + Pendaftaran</option></select><label>Jumlah (RM)</label><select id="ba"><option value="20">RM20 (pendaftaran)</option><option value="50">RM50</option><option value="80">RM80</option><option value="100">RM100 (kelas + pendaftaran)</option><option value="150">RM150</option><option value="160">RM160</option><option value="240">RM240</option><option value="lain">Lain-lain...</option></select><input id="bal" type="number" step="0.01" min="0" placeholder="Jumlah lain (RM)" hidden><label>Bulan</label><input id="bb" type="month" required><label>No. resit</label><input id="bn" required placeholder="cth 0303"><button class="btn">Rekod &amp; jana resit</button></form></div>
+<div class="card"><h2>Rekod bayaran</h2><form id="fb"><label>Murid</label><select id="bm" required></select><label>Jenis</label><select id="bj"><option value="Registration">Pendaftaran</option><option value="Registration+Bulanan">Pendaftaran + bulanan (bulan/tahun)</option><option value="3M">Kelas 3M (bulan/tahun)</option><option value="Reading">Reading class (bulan/tahun)</option></select><label>Jumlah (RM)</label><select id="ba"><option value="20">RM20 (pendaftaran)</option><option value="50">RM50</option><option value="80">RM80</option><option value="100">RM100 (kelas + pendaftaran)</option><option value="150">RM150</option><option value="160">RM160</option><option value="180">RM180</option><option value="200">RM200</option><option value="240">RM240</option><option value="lain">Lain-lain...</option></select><input id="bal" type="number" step="0.01" min="0" placeholder="Jumlah lain (RM)" hidden><label>Bulan</label><input id="bb" type="month" required><label>No. resit</label><input id="bn" required placeholder="cth 0303"><button class="btn">Rekod &amp; jana resit</button></form></div>
 <div class="card"><h2>Sejarah bayaran</h2><div class="tw"><table><thead><tr><th>Resit</th><th>Murid</th><th>Bayaran</th><th>Jumlah</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div></div>
 
 <div class="sec" id="s-d" hidden><div id="db"></div></div>
@@ -109,7 +109,7 @@ $('kb').value=$('bb').value=ym();
 function mode(m){$('fa').hidden=m!=='a';$('fw').hidden=m!=='w';$('fr').hidden=m!=='r';$('fl').hidden=m!=='l';$('tA').className=m==='a'?'on':'';$('tW').className=m==='a'?'':'on';$('lm').textContent='';}
 function tab(t){document.querySelectorAll('.sec').forEach(s=>s.hidden=s.id!=='s-'+t);document.querySelectorAll('#nv button').forEach(b=>b.className=b.dataset.t===t?'on':'');$('doc').innerHTML='';}
 document.querySelectorAll('#nv button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$('bj').onchange=()=>{const v=$('bj').value;$('ba').value=v==='Registration'?'20':v.endsWith('+Registration')?'100':'80';$('bal').hidden=true};
+$('bj').onchange=()=>{const v=$('bj').value;$('ba').value=v==='Registration'?'20':(v==='Registration+Bulanan'||v.endsWith('+Registration'))?'100':'80';$('bal').hidden=true};
 $('ba').onchange=()=>{$('bal').hidden=$('ba').value!=='lain';if(!$('bal').hidden)$('bal').focus()};
 $('bj').onchange();
 
@@ -276,7 +276,11 @@ async function loadAdmin(){
  const e=r.find(x=>x.error);if(e){alert('Ralat: '+e.error.message);return}
  D={waris:r[0].data,murid:r[1].data,bayaran:r[2].data,kemajuan:r[3].data,info:r[4].data,pin:r[5].data};renderAll()}
 
-function rBay(id){$(id).innerHTML=D.bayaran.slice().reverse().map(b=>`<tr><td>${esc(b.no_resit)}</td><td>${esc(N(b.murid_id))}</td><td>${esc(JLBL[b.jenis]||b.jenis)} ${per(b)}</td><td>RM${Number(b.jumlah).toFixed(2)}</td><td><button class="btn s" onclick="resit(${b.id})">Resit</button>${id==='tb'?` <button class="btn g s" onclick="batalResit(${b.id})">Batal</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5>Tiada rekod</td></tr>'}
+function rBay(id){
+ const ada=new Set(),senarai=[];
+ D.bayaran.slice().reverse().forEach(b=>{const k=b.no_resit+'|'+b.waris_id;if(ada.has(k))return;ada.add(k);senarai.push(grupResit(b))});
+ $(id).innerHTML=senarai.map(g=>{const b=g[0],j=g.reduce((a,x)=>a+Number(x.jumlah),0);
+  return `<tr><td>${esc(b.no_resit)}</td><td>${esc(g.map(x=>N(x.murid_id)).join(', '))}</td><td>${esc(JLBL[b.jenis]||b.jenis)}${b.sesi?' &middot; '+b.sesi+' sesi':''} ${per(b)}</td><td>RM${j.toFixed(2)}</td><td><button class="btn s" onclick="resit(${b.id})">Resit</button>${id==='tb'?` <button class="btn g s" onclick="batalResit(${b.id})">Batal</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=5>Tiada rekod</td></tr>'}
 function rKem(id){$(id).innerHTML=D.kemajuan.slice().reverse().map(k=>`<tr><td>${esc(N(k.murid_id))}</td><td>${per(k)}</td><td>${esc(k.membaca)} / ${esc(k.menulis)} / ${esc(k.mengira)}</td><td><button class="btn s" onclick="kad(${k.id})">Kad</button>${id==='tk'?` <button class="btn g s" onclick="padamKemajuan(${k.id})">Padam</button>`:''}</td></tr>`).join('')||'<tr><td colspan=4>Tiada rekod</td></tr>'}
 function renderAll(){
  const W=i=>D.waris.find(w=>w.id===i)||{};
@@ -299,22 +303,28 @@ $('fk').onsubmit=async e=>{e.preventDefault();const[y,m]=$('kb').value.split('-'
  if(r.error){alert(r.error.message);return}
  await loadAdmin();kad(r.data.id);$('kn').value=''};
 $('fb').onsubmit=async e=>{e.preventDefault();const[y,m]=$('bb').value.split('-');
- const mu=D.murid.find(x=>x.id===+$('bm').value);
+ const ids=[+$('bm').value,+$('bm2').value||0,+$('bm3').value||0].filter((v,i,a)=>v&&a.indexOf(v)===i);
+ const ms=ids.map(i=>D.murid.find(x=>x.id===i)).filter(Boolean);
+ if(!ms.length){alert('Pilih murid');return}
+ if(ms.some(x=>x.waris_id!==ms[0].waris_id)){alert('Semua murid dalam satu resit mesti daripada waris yang sama.');return}
  const no=$('bn').value.trim();if(!no){alert('Isi no. resit');return}
  const jml=$('ba').value==='lain'?+$('bal').value:+$('ba').value;if(!(jml>0)){alert('Isi jumlah bayaran');return}
- const r=await sb.from('bayaran').insert({waris_id:mu.waris_id,murid_id:mu.id,jenis:$('bj').value,jumlah:jml,bulan:+m,tahun:+y,status:'sah',no_resit:no}).select().single();
+ const sen=Math.round(jml*100),asas=Math.floor(sen/ms.length),baki=sen-asas*ms.length;
+ const jenis=$('bj').value,sesi=jenis==='Registration'?null:+$('bs').value;
+ const rows=ms.map((x,i)=>({waris_id:x.waris_id,murid_id:x.id,jenis,jumlah:(asas+(i===0?baki:0))/100,bulan:+m,tahun:+y,status:'sah',no_resit:no,sesi}));
+ const r=await sb.from('bayaran').insert(rows).select();
  if(r.error){alert(r.error.message);return}
- await loadAdmin();resit(r.data.id)};
+ await loadAdmin();resit(r.data[0].id)};
 
 function show(h){$('doc').innerHTML='<div class="doc">'+h+'<button class="btn g np" onclick="window.print()">Cetak / Simpan PDF</button></div>';$('doc').scrollIntoView({behavior:'smooth'})}
 const BF=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 function resit(id){const b=D.bayaran.find(x=>x.id===id);if(!b)return;
- const jn={Registration:'REGISTRATION',Reading:'READING CLASS','3M':'KELAS 3M','3M+Registration':'KELAS 3M + PENDAFTARAN','Reading+Registration':'READING CLASS + PENDAFTARAN'}[b.jenis]||b.jenis;
+ const jn={Registration:'REGISTRATION',Reading:'READING CLASS','3M':'KELAS 3M','3M+Registration':'KELAS 3M + PENDAFTARAN','Reading+Registration':'READING CLASS + PENDAFTARAN','Registration+Bulanan':'PENDAFTARAN + BULANAN'}[b.jenis]||b.jenis;
  const u=b.bulan&&b.jenis!=='Registration'?' ('+BF[b.bulan-1]+' '+b.tahun+')':'';
  const d=new Date(b.created_at),tk=d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
- const j=Number(b.jumlah),am=j%1?j.toFixed(2):j;
+ const gr=grupResit(b),j=gr.reduce((a,x)=>a+Number(x.jumlah),0),am=j%1?j.toFixed(2):j;
  const row=(l,v)=>`<div class="rr"><span>${l}</span><b>${v}</b></div>`;
- show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(N(b.murid_id)).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature<span class="sig">Haniff</span></div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>${kongsiBar(b)}`)}
+ show(`<div class="rc"><div class="rh"><div><div class="rt">AKADEMI TUNAS IMPIAN</div><div class="rs">Asas Kukuh, Masa Depan Gemilang!</div></div><div class="ro">OFFICIAL RECEIPT<small>BAYARAN</small></div></div><div class="rn">No. Resit: <b>${esc(b.no_resit)}</b></div>${row('Received From',esc(gr.map(x=>N(x.murid_id)).join(', ')).toUpperCase())}${row('Amount','RM'+am)}${row('Payment for',esc(jn)+(b.sesi?' &middot; '+b.sesi+' SESI':'')+u)}${row('Date of Payment',tk)}<div class="rx"><div>Recipient's Signature<span class="sig">Haniff</span></div><div><b>AKADEMI TUNAS IMPIAN</b><br>Residensi PR1MA Bagan Serai<br>0135386338 | 01151331701</div></div><div class="rf">Teratak Hasyiraf, No. 5, Lintang PRIMA Bagan Serai, Residensi PR1MA Bagan Serai, 34300 Bagan Serai, Perak.</div></div>${kongsiBar(b)}`)}
 function kad(id){const k=D.kemajuan.find(x=>x.id===id);if(!k)return;
  const mm=D.murid.find(x=>x.id===k.murid_id)||{};
  const tNilai=k.tarikh_nilai?fmtT(k.tarikh_nilai):(k.created_at?(d=>d.getDate()+' '+BL[d.getMonth()]+' '+d.getFullYear())(new Date(k.created_at)):'');
@@ -491,7 +501,7 @@ document.addEventListener('submit',kemasNama,true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))kemasNama()},true);
 /* ===== Berhenti / padam murid, dan graf berwarna ===== */
 const PAL=['#142d65','#7b3fc4','#1f9d55','#f28c28','#d7263d','#d4a43a'];
-const JENIS=[['3M','Kelas 3M','#7b3fc4'],['Reading','Reading class','#1f9d55'],['Registration','Pendaftaran','#d4a43a'],['3M+Registration','3M + Pendaftaran','#0e8a7d'],['Reading+Registration','Reading + Pendaftaran','#d6409f']];
+const JENIS=[['3M','Kelas 3M','#7b3fc4'],['Reading','Reading class','#1f9d55'],['Registration','Pendaftaran','#d4a43a'],['3M+Registration','3M + Pendaftaran','#0e8a7d'],['Reading+Registration','Reading + Pendaftaran','#d6409f'],['Registration+Bulanan','Pendaftaran + bulanan','#f28c28']];
 function donutSVG(it,label,f){
  f=f||(v=>v);const t=it.reduce((a,x)=>a+x.v,0);
  if(!t)return '<p style="color:#777;font-size:13px;margin:0">Tiada data.</p>';
@@ -585,11 +595,12 @@ function renderKhW(){
   const chip=bulan.map(b=>{const[y,mm]=b.split('-');return `<div style="margin:10px 0 4px;font-weight:700;color:#142d65">${BLF[+mm-1]} ${y}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${r.filter(x=>x.tarikh.slice(0,7)===b).map(x=>{const d=new Date(x.tarikh+'T00:00:00'),s=ST_H[x.status]||['',''];return `<span style="background:${s[1]};color:#fff;border-radius:14px;padding:5px 10px;font-size:12px">${d.getDate()} ${BL[d.getMonth()]} &middot; ${HARI[d.getDay()].slice(0,3)} &middot; ${esc(x.kelas)} &middot; ${s[0]}</span>`}).join('')}</div>`}).join('');
   return `<div class="card"><h2>${esc(m.nama)}</h2>${ringkas}${tj('Kekerapan hadir / tidak hadir')}${donut}${tj('Mengikut bulan')}${jalur}${tj('Butiran')}${chip}</div>`}).join('')||'<div class="card">Tiada anak.</div>')}
 /* ===== Batal resit + bayaran gabungan ===== */
-const JLBL={'3M':'Kelas 3M','Reading':'Reading class','Registration':'Pendaftaran','3M+Registration':'3M + Pendaftaran','Reading+Registration':'Reading + Pendaftaran'};
+const JLBL={'3M':'Kelas 3M','Reading':'Reading class','Registration':'Pendaftaran','3M+Registration':'3M + Pendaftaran','Reading+Registration':'Reading + Pendaftaran','Registration+Bulanan':'Pendaftaran + bulanan'};
 async function batalResit(id){
  const b=D.bayaran.find(x=>x.id===id);if(!b)return;
- if(!confirm('Batalkan resit '+b.no_resit+' ('+N(b.murid_id)+', RM'+Number(b.jumlah).toFixed(2)+')?\n\nRekod bayaran ini akan dipadam dan tidak boleh dipulihkan.'))return;
- const r=await sb.from('bayaran').delete().eq('id',id).select();
+ const g=grupResit(b),j=g.reduce((a,x)=>a+Number(x.jumlah),0);
+ if(!confirm('Batalkan resit '+b.no_resit+' ('+g.map(x=>N(x.murid_id)).join(', ')+', RM'+j.toFixed(2)+')?\n\nRekod bayaran ini akan dipadam dan tidak boleh dipulihkan.'))return;
+ const r=await sb.from('bayaran').delete().in('id',g.map(x=>x.id)).select();
  if(r.error){alert(r.error.message);return}
  if(!r.data||!r.data.length){alert('Resit tidak dapat dibatalkan. Akaun admin mungkin belum dibenarkan memadam.');return}
  $('doc').innerHTML='';await loadAdmin();alert('Resit '+b.no_resit+' dibatalkan')}
@@ -669,10 +680,10 @@ function muatH2C(){
   document.head.appendChild(s);setTimeout(()=>gagal(new Error('masa')),15000)});
  return H2CP}
 function dataResit(b){
- const jn={Registration:'REGISTRATION',Reading:'READING CLASS','3M':'KELAS 3M','3M+Registration':'KELAS 3M + PENDAFTARAN','Reading+Registration':'READING CLASS + PENDAFTARAN'}[b.jenis]||b.jenis;
+ const jn={Registration:'REGISTRATION',Reading:'READING CLASS','3M':'KELAS 3M','3M+Registration':'KELAS 3M + PENDAFTARAN','Reading+Registration':'READING CLASS + PENDAFTARAN','Registration+Bulanan':'PENDAFTARAN + BULANAN'}[b.jenis]||b.jenis;
  const u=b.bulan&&b.jenis!=='Registration'?' ('+BF[b.bulan-1]+' '+b.tahun+')':'';
- const d=new Date(b.created_at),j=Number(b.jumlah);
- return{no:b.no_resit,nama:String(N(b.murid_id)).toUpperCase(),jumlah:'RM'+(j%1?j.toFixed(2):j),untuk:jn+u,tarikh:d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()}}
+ const gr=grupResit(b),d=new Date(b.created_at),j=gr.reduce((a,x)=>a+Number(x.jumlah),0);
+ return{no:b.no_resit,nama:gr.map(x=>String(N(x.murid_id))).join(', ').toUpperCase(),jumlah:'RM'+(j%1?j.toFixed(2):j),untuk:jn+(b.sesi?' · '+b.sesi+' SESI':'')+u,tarikh:d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()}}
 function teksResit(b,tebal){
  const d=dataResit(b),B=s=>tebal?'*'+s+'*':s;
  return [B('RESIT RASMI - AKADEMI TUNAS IMPIAN'),'No. Resit: '+d.no,'Diterima daripada: '+d.nama,'Jumlah: '+d.jumlah,'Bayaran untuk: '+d.untuk,'Tarikh: '+d.tarikh,'','Terima kasih. Asas Kukuh, Masa Depan Gemilang!'].join('\n')}
@@ -801,4 +812,36 @@ const rp0=renderPem;
 renderPem=function(){rp0();renderWDash()};
 const mk0=muatKehadiran;
 muatKehadiran=async function(){await mk0();renderWDash()};
+/* ===== Resit berkumpulan (2-3 murid), bilangan sesi, jumlah baharu ===== */
+const grupResit=b=>D.bayaran.filter(x=>x.no_resit===b.no_resit&&x.waris_id===b.waris_id);
+$('bm').insertAdjacentHTML('afterend','<label>Murid 2 (adik-beradik, pilihan)</label><select id="bm2"></select><label>Murid 3 (pilihan)</label><select id="bm3"></select>');
+$('bj').insertAdjacentHTML('afterend','<label>Bilangan sesi</label><select id="bs"><option value="1">1 sesi</option><option value="2">2 sesi</option><option value="3">3 sesi</option></select>');
+function isiSaudara(){
+ const m1=D.murid.find(x=>x.id===+$('bm').value),pilih=(id,kecuali)=>{
+  const ada=$(id).value;
+  const sd=m1?D.murid.filter(x=>x.waris_id===m1.waris_id&&x.id!==m1.id&&x.aktif!==false&&!kecuali.includes(String(x.id))):[];
+  $(id).innerHTML='<option value="">- tiada -</option>'+sd.map(x=>`<option value="${x.id}">${esc(x.nama)}</option>`).join('');
+  if(sd.some(x=>String(x.id)===ada))$(id).value=ada};
+ pilih('bm2',[]);pilih('bm3',[$('bm2').value])}
+$('bm').addEventListener('change',()=>{const m=D.murid.find(x=>x.id===+$('bm').value);if(m)$('bs').value=m.kelas2?'2':'1';$('bm2').value='';isiSaudara()});
+$('bm2').addEventListener('change',()=>{$('bm3').value='';isiSaudara()});
+const ra0=renderAll;
+renderAll=function(){ra0();if($('nw').hidden){isiSaudara();const m=D.murid.find(x=>x.id===+$('bm').value);if(m)$('bs').value=m.kelas2?'2':'1'}};
+/* sesi dalam paparan waris (lajur tambahan) */
+const mu2=muatExtra;
+muatExtra=async function(){
+ await mu2();
+ if(!WC.tel)return;
+ const{data}=await sb.rpc('waris_bayaran_extra',{p_telefon:WC.tel,p_pin:WC.pin});
+ if(!Array.isArray(data))return;
+ data.forEach(x=>{const b=D.bayaran.find(y=>y.id===x.id);if(b)b.sesi=x.sesi});
+ rBay('wb')};
+/* ===== Item bayaran: Pendaftaran / Pendaftaran + bulanan / Kelas 3M / Reading class ===== */
+function semakJenis(){
+ const reg=$('bj').value==='Registration',bb=$('bb'),bs=$('bs');
+ bb.previousElementSibling.hidden=bb.hidden=reg;bb.required=!reg;
+ bs.previousElementSibling.hidden=bs.hidden=reg;
+ if(reg)bb.value=ymdL(new Date()).slice(0,7)}
+$('bj').addEventListener('change',semakJenis);
+$('bj').onchange();semakJenis();
 </script></body></html>
