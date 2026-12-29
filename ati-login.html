@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log masuk | 3M Akademi Tunas Impian</title>
+<style>
+/* TUKAR WARNA ATI DI SINI SAHAJA */
+:root{
+  --utama:#142d65;   /* biru tua ATI */
+  --kedua:#314e9c;   /* biru menu */
+  --lembut:#c9dcfd;  /* biru kad */
+  --latar:#e6edfd;   /* latar */
+  --teks:#142d65;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:grid;place-items:center;padding:20px;color:var(--teks);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(150deg,var(--utama),var(--kedua));overflow-x:hidden}
+.bulat{position:fixed;border-radius:50%;background:var(--aksen);z-index:0}
+.b1{width:230px;height:230px;top:-60px;right:-50px}
+.b2{width:150px;height:150px;bottom:6%;left:-40px;opacity:.85}
+.kad{position:relative;z-index:1;width:100%;max-width:800px;display:grid;grid-template-columns:1fr 1fr;
+  border-radius:26px;overflow:hidden;background:rgba(255,255,255,.11);
+  border:1px solid rgba(255,255,255,.3);box-shadow:0 30px 60px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.sapa{padding:40px 34px;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  background:rgba(255,255,255,.07);clip-path:polygon(0 0,88% 0,100% 100%,0 100%)}
+.sapa h1{font-size:2rem;line-height:1.15}
+.sapa p{opacity:.85;line-height:1.5}
+.borang{padding:40px 34px}
+h2{margin-bottom:18px}
+label{display:block;font-size:.85rem;margin-top:14px}
+input{width:100%;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.45);
+  color:var(--teks);font-size:1rem;padding:9px 2px;outline:none}
+input:focus{border-bottom:2px solid var(--aksen)}
+input::placeholder{color:rgba(255,255,255,.55)}
+button{font:inherit;cursor:pointer;border-radius:40px;border:1px solid rgba(255,255,255,.45);
+  background:rgba(255,255,255,.12);color:var(--teks);padding:11px 26px}
+button:focus-visible{outline:2px solid var(--aksen);outline-offset:3px}
+.utamaBtn{width:100%;margin-top:26px;background:var(--aksen);border-color:var(--aksen);color:var(--utama);font-weight:700}
+.sapa button{align-self:flex-start}
+#mesej{min-height:1.4em;margin-top:12px;font-size:.85rem;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:620px){
+  .kad{grid-template-columns:1fr}
+  .sapa{clip-path:none;padding:28px 24px;text-align:center;border-bottom:1px solid rgba(255,255,255,.2)}
+  .sapa button{align-self:center}
+  .borang{padding:28px 24px}
+}
+/* Tema cerah ATI */
+body{background:linear-gradient(160deg,var(--latar),var(--lembut))}
+.bulat{background:var(--kedua)}
+.kad{background:rgba(255,255,255,.55);border-color:#fff;box-shadow:0 24px 50px rgba(20,45,101,.22)}
+.sapa{background:linear-gradient(135deg,rgba(23,48,105,.92),rgba(49,78,156,.85));color:#fff}
+input{border-bottom-color:rgba(20,45,101,.35)}
+input:focus{border-bottom-color:var(--kedua)}
+input::placeholder{color:rgba(20,45,101,.5)}
+button{border-color:rgba(255,255,255,.6)}
+.utamaBtn{background:var(--utama);border-color:var(--utama);color:#fff}
+.borang button:focus-visible{outline-color:var(--utama)}
+.sapa button:focus-visible{outline-color:#fff}
+</style>
+</head>
+<body>
+<div class="bulat b1"></div><div class="bulat b2"></div>
+<main class="kad">
+  <section class="sapa">
+    <h1 id="tajuk">Selamat kembali!</h1>
+    <p id="ayat">3M Akademi Tunas Impian. Log masuk untuk lihat bayaran dan kemajuan anak.</p>
+    <button type="button" id="tukar">Daftar akaun baharu</button>
+  </section>
+  <section class="borang">
+    <h2 id="jenis">Log masuk waris</h2>
+    <form id="borang">
+      <div id="ruangNama" hidden>
+        <label for="nama">Nama penuh waris</label>
+        <input id="nama" autocomplete="name" placeholder="Nama seperti dalam kad pengenalan">
+      </div>
+      <label for="telefon">No. telefon</label>
+      <input id="telefon" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0123456789" pattern="0[0-9]{8,10}" required>
+      <label for="pin">PIN 6 digit</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
+      <button class="utamaBtn" id="hantar">Log masuk</button>
+      <p id="mesej" role="status"></p>
+    </form>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let daftar = false;
+$('tukar').onclick = () => {
+  daftar = !daftar;
+  $('ruangNama').hidden = !daftar;
+  $('nama').required = daftar;
+  $('tajuk').textContent = daftar ? 'Mari sertai kami!' : 'Selamat kembali!';
+  $('ayat').textContent = daftar ? 'Sudah ada akaun? Log masuk dengan no. telefon dan PIN.' : '3M Akademi Tunas Impian. Log masuk untuk lihat bayaran dan kemajuan anak.';
+  $('tukar').textContent = daftar ? 'Log masuk' : 'Daftar akaun baharu';
+  $('jenis').textContent = daftar ? 'Daftar akaun' : 'Log masuk waris';
+  $('hantar').textContent = daftar ? 'Daftar' : 'Log masuk';
+  $('mesej').textContent = '';
+};
+$('borang').onsubmit = e => {
+  e.preventDefault();
+  // Sambung ke Supabase di sini
+  $('mesej').textContent = 'Paparan contoh sahaja, belum disambung ke sistem.';
+};
+</script>
+</body>
+</html>
