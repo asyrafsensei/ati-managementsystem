@@ -36,6 +36,23 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radiu
 .kw{display:flex;gap:10px}.kw label{flex:1;position:relative;margin:0;border:1px solid #ddd;border-radius:10px;padding:11px 6px;text-align:center;font-weight:600}.kw input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}.kw label:has(input:checked){background:var(--n);color:#fff;border-color:var(--n)}
 [hidden]{display:none!important}
 @media print{body *{visibility:hidden}#doc,#doc *{visibility:visible}#doc{position:absolute;left:0;top:0;width:100%}.np{display:none!important}}
+#login>.card{max-width:100%;overflow:hidden;background:rgba(255,255,255,.55)!important;
+  border:1px solid #fff;border-radius:28px;box-shadow:0 24px 50px #142d6538;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#login>.card>h2{margin:-16px -16px 18px;padding:34px 20px 42px;color:#fff;font-size:21px;
+  background:linear-gradient(135deg,#142d65,#314e9c);
+  clip-path:polygon(0 0,100% 0,100% 72%,0 100%)}
+#login>.card input:not([type=radio]),#login>.card select,#login>.card textarea{
+  background:transparent;border:0;border-bottom:1px solid #142d6559;border-radius:0;padding:10px 2px}
+#login>.card input:focus,#login>.card select:focus,#login>.card textarea:focus{
+  outline:none;border-bottom:2px solid #314e9c}
+#login>.card .btn{width:100%;border-radius:40px;padding:13px;margin-top:22px;
+  box-shadow:0 8px 18px #142d6540}
+#login>.card nav button{flex:1}
+#login{position:relative;isolation:isolate}
+#login::before,#login::after{content:"";position:absolute;z-index:-1;border-radius:50%;background:#314e9c}
+#login::before{width:140px;height:140px;top:-30px;right:-4px}
+#login::after{width:100px;height:100px;top:330px;left:-10px;opacity:.6}
 </style></head><body>
 
 <div id="login"><div class="card"><h2 style="text-align:center">AKADEMI TUNAS IMPIAN</h2>
