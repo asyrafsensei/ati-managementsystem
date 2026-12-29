@@ -861,4 +861,13 @@ function semakJenis(){
  if(reg)bb.value=ymdL(new Date()).slice(0,7)}
 $('bj').addEventListener('change',semakJenis);
 $('bj').onchange();semakJenis();
+  document.querySelector('#s-c .btn.g').insertAdjacentHTML('beforebegin','<button class="btn" id="pl">Papar di log masuk</button> ');
+$('pl').onclick=async()=>{
+ const e=KAL.find(x=>x.tarikh===kSel);
+ if(!e){alert('Pilih tarikh yang sudah disimpan dahulu');return}
+ const m=msgE(e);
+ if(!confirm('Papar di halaman log masuk?\n\n'+m.teks))return;
+ const r=await sb.from('info').insert({tajuk:m.tajuk+' - '+m.tk,isi:m.teks});
+ if(r.error){alert(r.error.message);return}
+ await loadAdmin();loadInfo();alert('Sudah dipaparkan')};
 </script></body></html>
