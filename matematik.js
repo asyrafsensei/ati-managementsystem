@@ -19,8 +19,8 @@ tambahBaris=function(l,o){const L=$(l),n=L.children.length;tb0(l,o);if(L.childre
 JLBL.Matematik='Kelas Matematik';JLBL['Matematik+Registration']='Matematik + Pendaftaran';JLBL.RegistrationMT='Pendaftaran Matematik';
 JENIS.push(['Matematik','Kelas Matematik','#0f766e'],['Matematik+Registration','Matematik + Pendaftaran','#314e9c']);
 $('bj').insertAdjacentHTML('beforeend','<option value="RegistrationMT">Pendaftaran Matematik</option><option value="Matematik">Kelas Matematik (bulan/tahun)</option><option value="Matematik+Registration">Matematik + pendaftaran</option>');
-$('ba').insertAdjacentHTML('afterbegin','<option value="10">RM10 (pendaftaran Matematik)</option><option value="40">RM40 (Matematik sebulan)</option><option value="480">RM480 (Matematik setahun)</option>');
-const HARGA={RegistrationMT:'10',Matematik:'40','Matematik+Registration':'50'};
+$('ba').insertAdjacentHTML('afterbegin','<option value="10">RM10 (pendaftaran Matematik)</option><option value="60">RM60 (Matematik + pendaftaran)</option><option value="600">RM600 (Matematik setahun)</option>');
+const HARGA={RegistrationMT:'10',Matematik:'50','Matematik+Registration':'60'};
 const bj0=$('bj').onchange;
 $('bj').onchange=()=>{bj0();const h=HARGA[$('bj').value];if(h)$('ba').value=h};
 $('bj').addEventListener('change',()=>{if($('bj').value!=='RegistrationMT')return;
@@ -88,4 +88,4 @@ renderDash=function(){rd0();
 /* Teks maklumat */
 document.querySelectorAll('#s-c p, #s-w p').forEach(p=>{
  p.innerHTML=p.innerHTML.replace('Khamis UiTM)','Khamis UiTM, Jumaat USAS)').replace('Khamis UiTM (8-9 malam)','Khamis UiTM (8-9 malam) · Jumaat USAS (8:15-9:15 malam)');
- if(p.textContent.startsWith('Registration RM20'))p.innerHTML+='<br>Pendaftaran Matematik (RM10) · Bulanan Matematik (RM40)'});
+ if(p.textContent.startsWith('Registration RM20'))p.innerHTML+='<br>Pendaftaran Matematik (RM10) · Bulanan Matematik (RM50)'});
