@@ -89,3 +89,8 @@ renderDash=function(){rd0();
 document.querySelectorAll('#s-c p, #s-w p').forEach(p=>{
  p.innerHTML=p.innerHTML.replace('Khamis UiTM)','Khamis UiTM, Jumaat USAS)').replace('Khamis UiTM (8-9 malam)','Khamis UiTM (8-9 malam) · Jumaat USAS (8:15-9:15 malam)');
  if(p.textContent.startsWith('Registration RM20'))p.innerHTML+='<br>Pendaftaran Matematik (RM10) · Bulanan Matematik (RM50)'});
+
+/* QR bayaran baharu (DuitNow) */
+(function(){const q=document.querySelector('img[alt="QR bayaran"]');if(!q)return;
+ q.src='qr-ati.jpg?v=2';
+ const h=q.parentElement.querySelector('h2');if(h)h.textContent='Bayar melalui DuitNow QR'})();
