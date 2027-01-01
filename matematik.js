@@ -88,4 +88,4 @@ renderDash=function(){rd0();
 /* Teks maklumat */
 document.querySelectorAll('#s-c p, #s-w p').forEach(p=>{
  p.innerHTML=p.innerHTML.replace('Khamis UiTM)','Khamis UiTM, Jumaat USAS)').replace('Khamis UiTM (8-9 malam)','Khamis UiTM (8-9 malam) · Jumaat USAS (8:15-9:15 malam)');
- if(p.textContent.startsWith('Registration RM20'))p.innerHTML+='<br>Matematik: pendaftaran RM10 · RM40 sebulan'});
+ if(p.textContent.startsWith('Registration RM20'))p.innerHTML+='<br>Pendaftaran Matematik (RM10) · Bulanan Matematik (RM40)'});
