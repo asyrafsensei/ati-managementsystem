@@ -53,6 +53,17 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radiu
 #login::before,#login::after{content:"";position:absolute;z-index:-1;border-radius:50%;background:#314e9c}
 #login::before{width:140px;height:140px;top:-30px;right:-4px}
 #login::after{width:100px;height:100px;top:330px;left:-10px;opacity:.6}
+.sig{font-size:0!important}
+.sig::after{content:"Hasyiraf";font-size:44px}
+@media screen and (max-width:620px){
+.tw:has(#tb) table,.tw:has(#wb) table{min-width:0}
+.tw:has(#tb) thead,.tw:has(#wb) thead{display:none}
+#tb tr,#wb tr{display:grid;grid-template-columns:48px 1fr auto;column-gap:8px;padding:10px 0;border-bottom:1px solid #eee}
+#tb td,#wb td{border:0;padding:2px 0}
+#tb td:nth-child(3),#wb td:nth-child(3){grid-column:2/4;grid-row:2;color:#777}
+#tb td:nth-child(4),#wb td:nth-child(4){grid-column:3;grid-row:1;font-weight:800;white-space:nowrap}
+#tb td:nth-child(5),#wb td:nth-child(5){grid-column:2/4;grid-row:3}
+#tb td[colspan],#wb td[colspan]{grid-column:1/-1}}
 </style></head><body>
 
 <div id="login"><div class="card"><h2 style="text-align:center">AKADEMI TUNAS IMPIAN</h2>
