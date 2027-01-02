@@ -881,4 +881,8 @@ $('pl').onclick=async()=>{
  const r=await sb.from('info').insert({tajuk:m.tajuk+' - '+m.tk,isi:m.teks});
  if(r.error){alert(r.error.message);return}
  await loadAdmin();loadInfo();alert('Sudah dipaparkan')};
+document.querySelectorAll('.tp').forEach(s=>s.innerHTML=[1,2,3,4].map(i=>`<option value="TP${i}">TP${i}</option>`).join(''));
+const kad0=kad;
+kad=function(id){kad0(id);const k=D.kemajuan.find(x=>x.id===id);if(!k)return;const v=[k.membaca,k.menulis,k.mengira];
+document.querySelectorAll('#doc .bar i').forEach((b,i)=>{const n=parseInt(String(v[i]).slice(2))||0;b.style.width=n/(n>4?6:4)*100+'%'})};
 </script><script src="matematik.js"></script></body></html>
